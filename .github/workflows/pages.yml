@@ -1,0 +1,33 @@
+name: Publish preview
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild site
+        run: |
+          mkdir -p _site
+          cat site/part*.b32 | base32 -d > /tmp/site.zip
+          python3 -m zipfile -e /tmp/site.zip _site
+          touch _site/.nojekyll
+          ls -la _site
+      - name: Publish branch
+        run: |
+          cd _site
+          git init
+          git config user.name "github-actions"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish preview site"
+          git branch -M gh-pages
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
