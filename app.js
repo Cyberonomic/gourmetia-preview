@@ -89,6 +89,46 @@
     return p.group === group;
   }
 
+  function isAlcohol(p) {
+    return p.group === "vinos" || p.group === "licores" || p.group === "cerveza";
+  }
+
+  function inOccasion(p, occasion) {
+    if (!occasion) return true;
+    if (occasion === "regalar") {
+      return inGroup(p, "vinos") || inGroup(p, "quesos") || inGroup(p, "charcuteria") ||
+        inGroup(p, "lateria") || inGroup(p, "aceites") || !!p.sample;
+    }
+    if (occasion === "noche") {
+      return inGroup(p, "vinos") || inGroup(p, "quesos") || inGroup(p, "charcuteria");
+    }
+    return true;
+  }
+
+  function inPrice(p, band) {
+    if (!band) return true;
+    var n = Number(p.price);
+    if (!isFinite(n)) return false;
+    if (band === "0-300") return n <= 300;
+    if (band === "300-600") return n > 300 && n <= 600;
+    if (band === "600-1000") return n > 600 && n <= 1000;
+    if (band === "1000+") return n > 1000;
+    return true;
+  }
+
+  function shopHash(state) {
+    var hash = "#/tienda?g=" + encodeURIComponent(state.group || "all");
+    if (state.sub) hash += "&s=" + encodeURIComponent(state.sub);
+    if (state.occasion) hash += "&o=" + encodeURIComponent(state.occasion);
+    if (state.price) hash += "&p=" + encodeURIComponent(state.price);
+    if (state.q) hash += "&q=" + encodeURIComponent(state.q);
+    return hash;
+  }
+
+  function waAsk(message) {
+    showNotice("WhatsApp oficial por conectar. Mensaje listo: " + message);
+  }
+
   function media(p, cls, eager) {
     if (!p) return "";
     if (p.image) {
@@ -108,11 +148,19 @@
     var path = bits[0];
     var params = new URLSearchParams(bits[1] || "");
     var parts = path.split("/").filter(Boolean);
-    if (parts[0] === "servicios" || parts[0] === "elaborados" || parts[0] === "catalogo" || parts[0] === "visita") {
+    if (parts[0] === "servicios" || parts[0] === "elaborados" || parts[0] === "catalogo" || parts[0] === "visita" ||
+        parts[0] === "promociones" || parts[0] === "canastas" || parts[0] === "alertas") {
       return { view: "home", scroll: parts[0] };
     }
     if (parts[0] === "tienda") {
-      return { view: "shop", group: params.get("g") || "all", q: params.get("q") || "", sub: params.get("s") || "" };
+      return {
+        view: "shop",
+        group: params.get("g") || "all",
+        q: params.get("q") || "",
+        sub: params.get("s") || "",
+        occasion: params.get("o") || "",
+        price: params.get("p") || ""
+      };
     }
     if (parts[0] === "producto" && parts[1]) {
       return { view: "product", sku: decodeURIComponent(parts[1]) };
@@ -144,28 +192,36 @@
       body.innerHTML = "<p>La canasta está vacía.</p>";
       return;
     }
-    var subtotal = 0;
+    var food = 0;
+    var alcoholGross = 0;
     var html = "";
     cart.forEach(function (line) {
       var p = bySku(line.sku);
       if (!p) return;
       var lineTotal = Number(p.price) * line.qty;
-      subtotal += lineTotal;
+      var alcohol = isAlcohol(p);
+      var neto = alcohol ? lineTotal / 1.16 : lineTotal;
+      if (alcohol) alcoholGross += lineTotal;
+      else food += lineTotal;
       html += '<div class="line"><div class="line-thumb">' + media(p, "line-img", true) + "</div><div>" +
         '<a href="#/producto/' + encodeURIComponent(p.sku) + '">' + esc(p.name) + "</a>" +
         '<div class="qty"><button type="button" data-qty="-1" data-sku="' + esc(p.sku) + '">−</button><span>' + line.qty +
         '</span><button type="button" data-qty="1" data-sku="' + esc(p.sku) + '">+</button>' +
         '<button type="button" data-remove="' + esc(p.sku) + '">Quitar</button></div></div>' +
-        '<div class="line-amt"><small>Antes de IVA</small>' + money(lineTotal / 1.16) + "<small>Total</small>" + money(lineTotal) + "</div></div>";
+        '<div class="line-amt"><small>' + (alcohol ? "Antes de IVA" : "IVA 0%") + "</small>" + money(neto) +
+        "<small>Total</small>" + money(lineTotal) + "</div></div>";
     });
-    var total = subtotal;
-    var neto = total / 1.16;
-    var iva = total - neto;
+    var alcoholNet = alcoholGross / 1.16;
+    var alcoholIva = alcoholGross - alcoholNet;
+    var total = food + alcoholGross;
     html += '<div class="totals">' +
-      '<div><span>Subtotal (antes de IVA)</span><span>' + money(neto) + "</span></div>" +
-      '<div><span>IVA incluido (16%)</span><span>' + money(iva) + "</span></div>" +
+      '<div><span>Alimentos (IVA 0%)</span><span>' + money(food) + "</span></div>" +
+      '<div><span>Alcohol, antes de IVA</span><span>' + money(alcoholNet) + "</span></div>" +
+      '<div><span>IVA alcohol (16%)</span><span>' + money(alcoholIva) + "</span></div>" +
+      '<div><span>IVA alimentos (0%)</span><span>' + money(0) + "</span></div>" +
       '<div class="ship"><span>Costo de envío</span><span>Por confirmar según zona</span></div>' +
-      '<p class="total"><span>Total</span><span>' + money(total) + "</span></p></div>" +
+      '<p class="total"><span>Total</span><span>' + money(total) + "</span></p>" +
+      '<p class="iva-note">Desglose de vista previa: 0% IVA en quesos, charcutería y despensa, y 16% en vinos, licores y cervezas. El contador debe confirmarlo.</p></div>' +
       '<button type="button" class="pay-btn" id="go-checkout">Pasar a pagar</button>';
     body.innerHTML = html;
   }
@@ -284,7 +340,46 @@
         svcCard(1, "terra", "Chapatas y elaborados", "Preparados al momento con ingredientes seleccionados de nuestra barra.", "assets/v2/10-chapatas.jpg") +
         svcCard(2, "cream", "Catas y asesoría de maridaje", "Experiencias guiadas en tienda y recomendación personalizada para tu mesa.", "assets/v2/11-catas.jpg") +
         svcCard(3, "graphite", "Canastas y regalos gourmet", "Armados a medida para celebraciones, eventos y regalos corporativos.", "assets/v2/12-canastas.jpg") +
-        "</div></div></div></section>";
+        "</div></div></div></section>" +
+      '<section class="promos" id="promociones">' +
+        '<p class="demo-banner">Promo demo · editable</p>' +
+        "<h2>Promociones y paquetes</h2>" +
+        '<p class="section-lead">Estas tarjetas son de demostración. Los dueños pueden cambiar el texto, la vigencia y las condiciones. No publican un precio ni un descuento del listado.</p>' +
+        '<div class="promo-grid">' +
+          '<article class="promo-card"><p class="demo-banner">Demo editable</p><h3>Vino con queso o charcutería</h3><p>Combo de demostración: un vino del listado con queso o charcutería. El precio del paquete se confirma en tienda.</p></article>' +
+          '<article class="promo-card"><p class="demo-banner">Demo editable</p><h3>Varias botellas de vino</h3><p>Espacio de demostración para un descuento por varias botellas. El mínimo y el porcentaje quedan por confirmar.</p></article>' +
+          '<article class="promo-card"><p class="demo-banner">Demo editable</p><h3>Oferta de temporada</h3><p>Hueco de demostración para la promoción vigente. El contenido y las fechas los definen los dueños.</p></article>' +
+        "</div>" +
+      "</section>" +
+      '<section class="gifts" id="canastas">' +
+        '<p class="demo-banner">Vista previa · cotización</p>' +
+        "<h2>Canastas y regalos</h2>" +
+        '<p class="section-lead">Canastas curadas y paquetes para empresas o eventos. La cotización se pide por WhatsApp. El número oficial sigue pendiente de confirmación.</p>' +
+        '<div class="gift-grid">' +
+          '<article class="gift-card"><h3>Canasta para compartir</h3><p>Selección de quesos, charcutería y despensa para una mesa. El armado y el precio se confirman al cotizar.</p></article>' +
+          '<article class="gift-card"><h3>Canasta de vinos y quesos</h3><p>Vino del listado con quesos para regalar. Las etiquetas y el precio se confirman al cotizar.</p></article>' +
+          '<article class="gift-card"><h3>Paquete corporativo</h3><p>Armado para empresas, con cantidad y presentación por confirmar.</p></article>' +
+          '<article class="gift-card"><h3>Paquete para evento</h3><p>Canastas o mesas para celebraciones. El alcance se define en la cotización.</p></article>' +
+        "</div>" +
+        '<div class="gift-actions">' +
+          '<button type="button" class="wa-btn" data-wa="gift">Pedir cotización por WhatsApp</button>' +
+          "<p>WhatsApp oficial pendiente. El botón deja listo el mensaje y no abre un número inventado.</p>" +
+        "</div>" +
+      "</section>" +
+      '<section class="vip" id="alertas">' +
+        "<h2>Alertas VIP</h2>" +
+        '<p class="section-lead">Vista previa para avisos de novedades, catas y promos relámpago. No se envía un correo real ni se guardan datos en un servidor.</p>' +
+        '<form class="vip-form" id="vip-form">' +
+          '<div class="vip-picks">' +
+            '<label><input type="checkbox" name="novedades" checked> Novedades</label>' +
+            '<label><input type="checkbox" name="catas" checked> Catas</label>' +
+            '<label><input type="checkbox" name="promos" checked> Promos relámpago</label>' +
+          "</div>" +
+          '<label>Correo de demostración<input name="correo" type="email" required autocomplete="off" placeholder="tu@correo.mx"></label>' +
+          '<button type="submit">Quiero enterarme</button>' +
+        "</form>" +
+        '<p class="vip-done" id="vip-done" hidden>Listo. Esta vista previa no guarda ni envía tus datos.</p>' +
+      "</section>";
     layoutCats();
     onScroll();
   }
@@ -434,6 +529,8 @@
         var label = state.group === "cerveza" ? beerType(p) : p.leaf;
         if (label !== state.sub) return false;
       }
+      if (!inOccasion(p, state.occasion)) return false;
+      if (!inPrice(p, state.price)) return false;
       if (state.q && p.name.toLowerCase().indexOf(state.q.toLowerCase()) === -1) return false;
       return true;
     });
@@ -442,19 +539,39 @@
         return (a.image ? 0 : 1) - (b.image ? 0 : 1);
       });
     }
+    var occasions = [
+      { id: "", label: "Cualquier ocasión" },
+      { id: "regalar", label: "Para regalar" },
+      { id: "noche", label: "Noche de vinos y quesos" }
+    ];
+    var prices = [
+      { id: "", label: "Cualquier precio" },
+      { id: "0-300", label: "Hasta $300" },
+      { id: "300-600", label: "$300 a $600" },
+      { id: "600-1000", label: "$600 a $1,000" },
+      { id: "1000+", label: "Más de $1,000" }
+    ];
+    var occasionButtons = '<div class="filters occasion-filters" role="group" aria-label="Ocasión">' +
+      occasions.map(function (item) {
+        return '<button type="button" data-occasion="' + item.id + '" aria-pressed="' + ((state.occasion || "") === item.id ? "true" : "false") + '">' + item.label + "</button>";
+      }).join("") + "</div>";
+    var priceButtons = '<div class="filters price-filters" role="group" aria-label="Precio">' +
+      prices.map(function (item) {
+        return '<button type="button" data-price="' + item.id + '" aria-pressed="' + ((state.price || "") === item.id ? "true" : "false") + '">' + item.label + "</button>";
+      }).join("") + "</div>";
     root.innerHTML =
       '<header class="page-head"><p class="kicker">Tienda en línea</p><h1>Tienda en línea</h1>' +
-      '<p class="lede">Precios en MXN, con IVA incluido. ' + shown.length + (shown.length === 1 ? " producto." : " productos.") + "</p>" +
+      '<p class="lede">Precios en MXN. En la canasta, la vista previa aplica 0% IVA a alimentos y 16% a alcohol. ' + shown.length + (shown.length === 1 ? " producto." : " productos.") + "</p>" +
       '<form class="search" role="search"><label class="visually-hidden" for="q">Buscar por nombre</label>' +
       '<input id="q" type="search" name="q" value="' + esc(state.q) + '" placeholder="Buscar por nombre"></form>' +
-      '<div class="filters" role="group" aria-label="Filtrar">' + buttons + "</div>" + subButtons + "</header>" +
+      '<div class="filters" role="group" aria-label="Filtrar">' + buttons + "</div>" + subButtons + occasionButtons + priceButtons + "</header>" +
       '<div class="grid">' + (shown.length ? shown.map(card).join("") : "<p class=\"pad\">Ningún producto coincide.</p>") + "</div>";
     var form = root.querySelector(".search");
     if (form) form.addEventListener("submit", function (e) { e.preventDefault(); });
     var input = document.getElementById("q");
     if (input) {
       input.addEventListener("input", function () {
-        var next = "#/tienda?g=" + encodeURIComponent(state.group) + (state.sub ? "&s=" + encodeURIComponent(state.sub) : "") + "&q=" + encodeURIComponent(input.value);
+        var next = shopHash({ group: state.group, sub: state.sub, occasion: state.occasion, price: state.price, q: input.value });
         if (location.hash !== next) history.replaceState(null, "", next);
         render();
         var again = document.getElementById("q");
@@ -484,8 +601,11 @@
       (p.sample ? '<p><span class="sample-pill">Muestra preview</span></p>' : "") +
       '<p class="product-price">' + money(p.price) + "</p>" + copy +
       '<dl class="specs"><div><dt>SKU</dt><dd>' + esc(p.sku) + "</dd></div><div><dt>Categoría</dt><dd>" + esc(p.category) + "</dd></div></dl>" +
-      '<button type="button" class="add" data-add="' + esc(p.sku) + '">Agregar a la canasta</button>' +
-      '<p class="demo-note">Vista previa. No se cobra ni se envía un pedido.</p>' +
+      '<div class="product-actions">' +
+        '<button type="button" class="add" data-add="' + esc(p.sku) + '">Agregar a la canasta</button>' +
+        '<button type="button" class="wa-concierge" data-wa-product="' + esc(p.sku) + '">Preguntar por WhatsApp</button>' +
+      "</div>" +
+      '<p class="demo-note">Vista previa. No se cobra ni se envía un pedido. WhatsApp oficial pendiente de confirmación.</p>' +
       '<p><a class="text-link" href="#/tienda?g=' + encodeURIComponent(p.group) + '">Ver ' + esc(groupLabel(p.group)) + "</a></p></div></article>" +
       (related.length ? '<section class="pad"><h2 class="section-title">En la misma sección</h2><div class="grid">' + related.map(card).join("") + "</div></section>" : "");
   }
@@ -727,16 +847,60 @@
     }
     var groupBtn = e.target.closest("[data-group]");
     if (groupBtn) {
-      var q = (document.getElementById("q") || {}).value || "";
-      goHash("#/tienda?g=" + encodeURIComponent(groupBtn.getAttribute("data-group")) + (q ? "&q=" + encodeURIComponent(q) : ""));
+      var stateGroup = route();
+      goHash(shopHash({
+        group: groupBtn.getAttribute("data-group"),
+        sub: "",
+        occasion: stateGroup.occasion,
+        price: stateGroup.price,
+        q: (document.getElementById("q") || {}).value || ""
+      }));
       return;
     }
     var subBtn = e.target.closest("[data-sub]");
     if (subBtn) {
       var stateNow = route();
-      var q2 = (document.getElementById("q") || {}).value || "";
-      var sub = subBtn.getAttribute("data-sub") || "";
-      goHash("#/tienda?g=" + encodeURIComponent(stateNow.group) + (sub ? "&s=" + encodeURIComponent(sub) : "") + (q2 ? "&q=" + encodeURIComponent(q2) : ""));
+      goHash(shopHash({
+        group: stateNow.group,
+        sub: subBtn.getAttribute("data-sub") || "",
+        occasion: stateNow.occasion,
+        price: stateNow.price,
+        q: (document.getElementById("q") || {}).value || ""
+      }));
+      return;
+    }
+    var occasionBtn = e.target.closest("[data-occasion]");
+    if (occasionBtn) {
+      var stateOcc = route();
+      goHash(shopHash({
+        group: stateOcc.group,
+        sub: stateOcc.sub,
+        occasion: occasionBtn.getAttribute("data-occasion") || "",
+        price: stateOcc.price,
+        q: (document.getElementById("q") || {}).value || ""
+      }));
+      return;
+    }
+    var priceBtn = e.target.closest("[data-price]");
+    if (priceBtn) {
+      var statePrice = route();
+      goHash(shopHash({
+        group: statePrice.group,
+        sub: statePrice.sub,
+        occasion: statePrice.occasion,
+        price: priceBtn.getAttribute("data-price") || "",
+        q: (document.getElementById("q") || {}).value || ""
+      }));
+      return;
+    }
+    var waProduct = e.target.closest("[data-wa-product]");
+    if (waProduct) {
+      var asked = bySku(waProduct.getAttribute("data-wa-product"));
+      waAsk(asked ? ("Hola, quiero información sobre " + asked.name + " (" + asked.sku + ").") : "Hola, quiero información sobre un producto.");
+      return;
+    }
+    if (e.target.closest("[data-wa='gift']")) {
+      waAsk("Hola, quiero cotizar una canasta o un paquete para evento o empresa.");
       return;
     }
     if (e.target.closest("#go-checkout")) { renderCheckout(); return; }
@@ -746,7 +910,7 @@
       return;
     }
     if (e.target.closest("#close-cart-done")) { closeCart(); return; }
-    if (e.target.closest("#wa-btn")) { showNotice("WhatsApp oficial por conectar"); return; }
+    if (e.target.closest("#wa-btn")) { waAsk("Hola, quiero información de Gourmetía y Punto."); return; }
     if (e.target.closest("#close-notice")) { document.getElementById("notice").hidden = true; return; }
     var add = e.target.closest("[data-add]");
     if (add) { addToCart(add.getAttribute("data-add")); return; }
@@ -781,6 +945,15 @@
     renderCheckoutDone(form.nombre.value.trim() || "invitado", gateway);
     cart = [];
     cartCount();
+  });
+
+  document.getElementById("contenido").addEventListener("submit", function (e) {
+    if (e.target.id !== "vip-form") return;
+    e.preventDefault();
+    var done = document.getElementById("vip-done");
+    if (done) done.hidden = false;
+    e.target.reset();
+    document.getElementById("live").textContent = "Alertas VIP de demostración confirmadas. No se guardaron datos.";
   });
 
   document.getElementById("open-cart").addEventListener("click", openCart);

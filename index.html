@@ -14,28 +14,36 @@
 </head>
 <body>
   <a class="skip" href="#contenido">Saltar al contenido</a>
-  <header class="top">
-    <a class="brand brand-home" href="#/">
-      <img class="brand-mark" src="assets/brand/mark-cream.webp" alt="">
-      <img class="brand-word" src="assets/brand/wordmark-cream.webp" alt="Gourmetía y Punto">
-    </a>
-    <button type="button" class="brand brand-menu" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">
-      <img class="brand-mark" src="assets/brand/mark-cream.webp" alt="">
-      <img class="brand-word" src="assets/brand/wordmark-cream.webp" alt="">
-      <span class="menu-caret" aria-hidden="true"></span>
-      <span class="visually-hidden">Menú</span>
-    </button>
-    <nav class="nav" id="site-nav" aria-label="Menú">
-      <a href="#/" data-nav="home">Inicio</a>
-      <a href="#servicios">Servicios</a>
-      <a href="#elaborados">Elaborados</a>
-      <a href="#catalogo">Catálogo</a>
-      <a href="#/tienda" data-nav="shop">Tienda en línea</a>
-    </nav>
-    <button type="button" class="cart-btn" id="open-cart" aria-haspopup="dialog">
-      Canasta <span id="cart-count">0</span>
-    </button>
-  </header>
+  <div class="chrome">
+    <header class="top">
+      <a class="brand brand-home" href="#/">
+        <img class="brand-mark" src="assets/brand/mark-cream.webp" alt="">
+        <img class="brand-word" src="assets/brand/wordmark-cream.webp" alt="Gourmetía y Punto">
+      </a>
+      <button type="button" class="brand brand-menu" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">
+        <img class="brand-mark" src="assets/brand/mark-cream.webp" alt="">
+        <img class="brand-word" src="assets/brand/wordmark-cream.webp" alt="">
+        <span class="menu-caret" aria-hidden="true"></span>
+        <span class="visually-hidden">Menú</span>
+      </button>
+      <nav class="nav" id="site-nav" aria-label="Menú">
+        <a href="#/" data-nav="home">Inicio</a>
+        <a href="#promociones">Promociones</a>
+        <a href="#canastas">Canastas</a>
+        <a href="#servicios">Servicios</a>
+        <a href="#catalogo">Catálogo</a>
+        <a href="#/tienda" data-nav="shop">Tienda en línea</a>
+      </nav>
+      <button type="button" class="cart-btn" id="open-cart" aria-haspopup="dialog">
+        Canasta <span id="cart-count">0</span>
+      </button>
+    </header>
+    <div class="fulfill" id="fulfill">
+      <p class="fulfill-main">Recoge en tienda / Envío mismo día CDMX</p>
+      <p class="fulfill-hours">Lun a Vie de 10:00 a 21:00 hrs · Sáb de 10:00 a 19:00 hrs · Domingo: horario por confirmar</p>
+      <a class="fulfill-map" href="https://share.google/D6wqnD484nZEixYFL" target="_blank" rel="noopener noreferrer">Plaza Espacio Sur · Google Maps</a>
+    </div>
+  </div>
 
   <main id="contenido"></main>
 
