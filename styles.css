@@ -111,7 +111,11 @@ body.shop-view main, body.product-view main { padding-top: var(--top); }
 }
 .hero-copy h1 {
   font-family: var(--italic); font-style: italic; font-weight: 500;
-  font-size: clamp(2.7rem, 4.1vw, 4.7rem); max-width: 11ch; color: var(--ink);
+  font-size: clamp(1.85rem, 3.1vw, 3.15rem); max-width: 16ch; color: var(--ink);
+}
+.hero-sub {
+  margin-top: 0.7rem; max-width: 28ch;
+  font-family: var(--italic); font-style: italic; font-size: clamp(1.05rem, 1.6vw, 1.35rem);
 }
 .hero-frame {
   flex: none;
@@ -286,14 +290,22 @@ body.shop-view main, body.product-view main { padding-top: var(--top); }
 .legal-link { background: transparent; color: var(--cream); border: 1px solid rgba(242,232,207,.4); cursor: pointer; }
 .age-legend { font-size: 0.82rem; max-width: 46rem; color: rgba(242,232,207,.82); }
 
-.promos, .gifts, .vip {
+.promos, .gifts, .vip, .faq {
   position: relative; z-index: 16;
   padding: calc(var(--top) + 1.4rem) 1.2rem 2.4rem;
 }
 .promos { background: var(--cream); color: var(--ink); }
 .gifts { background: var(--ink); color: var(--cream); }
 .vip { background: var(--terra); color: var(--ink); }
-.promos h2, .gifts h2, .vip h2 { font-size: clamp(2rem, 4.4vw, 3.2rem); }
+.faq { background: var(--cream); color: var(--ink); }
+.promos h2, .gifts h2, .vip h2, .faq h2 { font-size: clamp(2rem, 4.4vw, 3.2rem); }
+.gifts h2 + h2 { margin-top: 0.85rem; }
+.cats-copy h2 + h2 { margin-top: 0.7rem; }
+.faq details {
+  border-top: 1px solid rgba(30,30,29,.16); padding: 0.75rem 0; max-width: 46rem;
+}
+.faq summary { cursor: pointer; font-weight: 600; }
+.faq details p { margin-top: 0.45rem; max-width: 42rem; }
 .section-lead { max-width: 40rem; margin: 0.7rem 0 1.1rem; }
 .demo-banner {
   display: inline-block; margin-bottom: 0.7rem;
@@ -483,7 +495,7 @@ a.wa-btn, a.wa-concierge, a.float-wa { text-decoration: none; }
   .product-media { position: sticky; top: calc(var(--top) + 0.8rem); }
   .foot { padding-left: 1.6rem; padding-right: 1.6rem; }
   .foot-grid { grid-template-columns: 1.2fr 0.8fr; align-items: start; }
-  .promos, .gifts, .vip { padding-left: 1.6rem; padding-right: 1.6rem; }
+  .promos, .gifts, .vip, .faq { padding-left: 1.6rem; padding-right: 1.6rem; }
   .promo-grid, .gift-grid { grid-template-columns: repeat(3, 1fr); }
   .gift-grid { grid-template-columns: repeat(2, 1fr); }
 }
@@ -525,7 +537,8 @@ a.wa-btn, a.wa-concierge, a.float-wa { text-decoration: none; }
     padding: calc(var(--top) + 0.6rem) 1rem 2.2rem;
   }
   .hero-inner { flex-direction: column; text-align: center; gap: 0.8rem; width: 100%; }
-  .hero-copy h1 { max-width: 16ch; font-size: clamp(1.7rem, 7vw, 2.3rem); }
+  .hero-copy h1 { max-width: 16ch; font-size: clamp(1.35rem, 6.2vw, 1.85rem); }
+  .hero-sub { max-width: 24ch; font-size: 1rem; }
   .hero-frame { width: min(72vw, 320px); height: min(72vw, 320px); }
   .hero-progress { left: 1rem; }
   .cats { min-height: 100svh; display: flex; align-items: center; background: var(--cream); }
@@ -551,7 +564,7 @@ a.wa-btn, a.wa-concierge, a.float-wa { text-decoration: none; }
   .store-frame { width: min(92vw, 560px); }
   .svc-scroll { height: 420vh; }
   .svc-stage { grid-template-columns: 1fr; align-content: start; padding: calc(var(--top) + 0.8rem) 1rem 1rem; }
-  .svc-title { font-size: clamp(2.1rem, 9vw, 3rem); }
+  .svc-title { font-size: clamp(1.55rem, 6.4vw, 2.2rem); }
   .svc-stack { height: min(62svh, 560px); }
   .svc-card { grid-template-columns: 1fr; align-content: start; }
   .svc-photo { aspect-ratio: 4 / 3; }

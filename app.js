@@ -174,7 +174,7 @@
     var params = new URLSearchParams(bits[1] || "");
     var parts = path.split("/").filter(Boolean);
     if (parts[0] === "servicios" || parts[0] === "elaborados" || parts[0] === "catalogo" || parts[0] === "visita" ||
-        parts[0] === "promociones" || parts[0] === "canastas" || parts[0] === "alertas") {
+        parts[0] === "promociones" || parts[0] === "canastas" || parts[0] === "alertas" || parts[0] === "preguntas") {
       return { view: "home", scroll: parts[0] };
     }
     if (parts[0] === "tienda") {
@@ -374,18 +374,19 @@
     for (var i = 0; i < 8; i++) progress += "<span></span>";
     root.innerHTML =
       '<section class="hero-scroll" id="inicio"><div class="hero-pin">' +
-        '<div class="hero-inner"><div class="hero-copy"><h1>Vinos, quesos y charcutería para compartir sin prisa.</h1></div>' +
+        '<div class="hero-inner"><div class="hero-copy"><h1>Tienda gourmet en Tlalpan, CDMX: vinos, charcutería y canastas para regalar</h1><p class="hero-sub">Vinos, quesos y charcutería para compartir sin prisa.</p></div>' +
         '<div class="hero-frame"><img id="hero-board" src="assets/v2/01-hero.jpg" alt="Tabla de quesos y charcutería"></div></div>' +
         '<div class="hero-progress" aria-hidden="true">' + progress + "</div>" +
       "</div></section>" +
       '<section class="cats" id="catalogo"><div class="cats-root"><div class="cats-pin">' +
-        '<div class="cats-copy"><h2>Nuestra selección</h2>' +
+        '<div class="cats-copy"><h2>Vinos y licores seleccionados</h2>' +
+        "<h2>Charcutería, quesos y embutidos gourmet</h2>" +
         "<p>Vinos, licores, charcutería al corte y despensa gourmet elegidos para tu mesa.</p></div>" +
         '<div class="cats-track-wrap"><div class="cats-track">' + cards + "</div></div>" +
       "</div></div></section>" +
       '<section class="essence" aria-label="Esencia"><p>' + bits(ESSENCE) + "</p></section>" +
       '<section class="store-scroll" id="visita"><div class="store-pin">' +
-        "<h2>Pasa, te esperamos.</h2>" +
+        "<h2>Visítanos en Plaza Espacio Sur, Tlalpan</h2>" +
         '<div class="store-frame"><img src="assets/v2/08-tienda.jpg" alt="Interior actual de la tienda"></div>' +
       "</div></section>" +
       '<div class="store-reveal" id="store-reveal" aria-hidden="true">' +
@@ -394,7 +395,7 @@
         "<h2>Gourmetía y Punto · Plaza Espacio Sur</h2>" +
       "</div>" +
       '<section class="services" id="servicios"><div class="svc-scroll"><div class="svc-stage">' +
-        '<h2 class="svc-title"><span>Servicios y</span> <em>elaborados</em></h2>' +
+        '<h2 class="svc-title">Entrega el mismo día en CDMX y recolección en tienda</h2>' +
         '<div class="svc-stack">' +
         svcCard(0, "sage", "Tablas de quesos y charcutería", "Armadas al momento para disfrutar en tienda o en caja lista para llevar.", "assets/v2/09-tablas.jpg", "elaborados") +
         svcCard(1, "terra", "Chapatas y elaborados", "Preparados al momento con ingredientes seleccionados de nuestra barra.", "assets/v2/10-chapatas.jpg") +
@@ -413,7 +414,8 @@
       "</section>" +
       '<section class="gifts" id="canastas">' +
         '<p class="demo-banner">Vista previa · cotización</p>' +
-        "<h2>Canastas y regalos</h2>" +
+        "<h2>Canastas gourmet y regalos para cada ocasión</h2>" +
+        "<h2>Regalos corporativos en CDMX</h2>" +
         '<p class="section-lead">Canastas curadas y paquetes para empresas o eventos. La cotización se pide por WhatsApp al ' + PHONE_DISPLAY + " (" + PHONE_SHORT + ").</p>" +
         '<div class="gift-grid">' +
           '<article class="gift-card"><h3>Canasta para compartir</h3><p>Selección de quesos, charcutería y despensa para una mesa. El armado y el precio se confirman al cotizar.</p></article>' +
@@ -425,6 +427,14 @@
           '<a class="wa-btn" data-wa="gift" href="' + waHref("Hola, quiero cotizar una canasta o un paquete para evento o empresa.") + '" target="_blank" rel="noopener noreferrer">Pedir cotización por WhatsApp</a>' +
           "<p>WhatsApp/teléfono: " + PHONE_DISPLAY + " (" + PHONE_SHORT + ").</p>" +
         "</div>" +
+      "</section>" +
+      '<section class="faq" id="preguntas">' +
+        "<h2>Preguntas frecuentes</h2>" +
+        '<details><summary>¿Dónde está Gourmetía y Punto?</summary><p>Gourmetía y Punto está en Av. Insurgentes Sur 3655, Plaza Espacio Sur, PB Local 2, Col. Miguel Hidalgo 1ra Sección, Tlalpan, CDMX, C.P. 14267. Es una tienda gourmet en la Zona Sur de la Ciudad de México, sobre Insurgentes Sur.</p></details>' +
+        '<details><summary>¿Qué productos vende Gourmetía y Punto?</summary><p>Gourmetía y Punto vende vinos (tintos, blancos y espumosos), destilados como mezcal, whisky, brandy y cognac, charcutería y embutidos artesanales, quesos, pastas, salsas, aceites, mieles y chocolates. También arma canastas y regalos gourmet.</p></details>' +
+        '<details><summary>¿Gourmetía y Punto hace entregas el mismo día en CDMX?</summary><p>La entrega a domicilio el mismo día en la Ciudad de México está prevista a partir de la etapa de compra en línea (Fase 2), con servicios de mensajería de terceros como Uber Direct y Lalamove. El costo de envío corre por cuenta del comprador y se muestra antes de confirmar el pedido. Mientras tanto, puedes recoger en tienda o consultar por WhatsApp.</p></details>' +
+        '<details><summary>¿Puedo pedir canastas gourmet o regalos corporativos?</summary><p>Sí. Puedes pedir canastas gourmet, cajas de regalo y regalos corporativos armados con vinos, licores, quesos, embutidos y dulces. Para cotizar cantidades, personalización o entregas, escríbenos por WhatsApp o visita la tienda en Plaza Espacio Sur.</p></details>' +
+        '<details><summary>¿Cómo compro bebidas alcohólicas en Gourmetía y Punto?</summary><p>La venta y entrega de bebidas alcohólicas es solo para mayores de 18 años con identificación oficial vigente. Los pedidos con alcohol se entregan en mano y en envase cerrado. Evita el exceso.</p></details>' +
       "</section>" +
       '<section class="vip" id="alertas">' +
         "<h2>Alertas VIP</h2>" +
@@ -801,7 +811,7 @@
     var root = document.getElementById("contenido");
     document.body.classList.toggle("shop-view", state.view === "shop");
     document.body.classList.toggle("product-view", state.view === "product");
-    document.title = state.view === "shop" ? "Tienda en línea — Gourmetía y Punto" : (state.view === "home" ? "Gourmetía y Punto" : document.title);
+    document.title = state.view === "shop" ? "Tienda en línea — Gourmetía y Punto" : (state.view === "home" ? "Tienda gourmet en Tlalpan, CDMX | Vinos y canastas gourmet" : document.title);
     [].forEach.call(document.querySelectorAll("[data-nav]"), function (a) {
       var on = (state.view === "home" && a.getAttribute("data-nav") === "home") || (state.view === "shop" && a.getAttribute("data-nav") === "shop");
       if (on) a.setAttribute("aria-current", "page");
