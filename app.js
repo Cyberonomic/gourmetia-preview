@@ -436,10 +436,7 @@
             '<label><input type="checkbox" name="promos" checked> Promos relámpago</label>' +
           "</div>" +
           '<label>Correo de demostración<input name="correo" type="email" required autocomplete="off" placeholder="tu@correo.mx"></label>' +
-          '<div class="simple-notice">' + L.avisoSimplificadoCheckout.html.replace(
-            'href="[enlace al Aviso de Privacidad Integral]"',
-            'href="#aviso-privacidad"'
-          ) + "</div>" +
+          '<div class="simple-notice">' + L.avisoSimplificadoAlertasVip.html + "</div>" +
           '<button type="submit">Quiero enterarme</button>' +
         "</form>" +
         '<p class="vip-done" id="vip-done" hidden>Listo. Esta vista previa no guarda ni envía tus datos.</p>' +
@@ -851,7 +848,7 @@
   }
 
   document.body.addEventListener("click", function (e) {
-    var privacyLink = e.target.closest('a[href="#aviso-privacidad"]');
+    var privacyLink = e.target.closest('a[href="#aviso-privacidad"], a[href="#privacidad"]');
     if (privacyLink) { e.preventDefault(); openLegal("privacidad"); return; }
     var link = e.target.closest('a[href^="#"]');
     if (link && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
@@ -1022,7 +1019,13 @@
     });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleCats);
   }
-  window.addEventListener("hashchange", render);
+  window.addEventListener("hashchange", function () {
+    if ((location.hash || "") === "#privacidad") {
+      openLegal("privacidad");
+      return;
+    }
+    render();
+  });
 
   document.documentElement.setAttribute("data-theme", "c");
   renderFooter();

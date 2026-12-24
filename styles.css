@@ -74,6 +74,8 @@ p { margin: 0; }
 .fulfill-main { font-weight: 600; }
 .fulfill-hours { opacity: 0.92; }
 .fulfill-map { text-underline-offset: 0.18em; }
+.fulfill-mobile { display: none; }
+.fulfill-meta { opacity: 0.92; }
 main { padding-top: 0; }
 body.shop-view main, body.product-view main { padding-top: var(--top); }
 .brand { display: flex; align-items: center; gap: 0.45rem; text-decoration: none; min-width: 0; background: none; border: 0; color: inherit; padding: 0; }
@@ -487,8 +489,28 @@ a.wa-btn, a.wa-concierge, a.float-wa { text-decoration: none; }
 }
 
 @media (max-width: 899px) {
-  :root { --top: 8.35rem; }
-  .fulfill { justify-content: flex-start; font-size: 0.76rem; padding: 0.38rem 0.8rem; }
+  :root { --top: 4.25rem; }
+  .chrome {
+    position: static;
+    padding-top: 4.25rem;
+  }
+  .top {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 40;
+  }
+  .fulfill {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 0.08rem;
+    font-size: 0.74rem;
+    line-height: 1.25;
+    padding: 0.28rem 0.8rem 0.32rem;
+  }
+  .fulfill-desktop { display: none; }
+  .fulfill-mobile { display: block; }
+  body.shop-view main, body.product-view main { padding-top: 0; }
   .brand-home { display: none; }
   .brand-menu { display: flex; }
   .nav {
