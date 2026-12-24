@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es-MX" data-theme="c">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gourmetía y Punto</title>
+  <meta name="description" content="Gourmetía y Punto. Vinos, quesos y charcutería en Plaza Espacio Sur, Tlalpan.">
+  <link rel="icon" href="assets/brand/mark-ink.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Figtree:wght@400&family=Fraunces:wght@500&display=swap">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#contenido">Saltar al contenido</a>
+  <header class="top">
+    <a class="brand brand-home" href="#/">
+      <img class="brand-mark" src="assets/brand/mark-cream.webp" alt="">
+      <img class="brand-word" src="assets/brand/wordmark-cream.webp" alt="Gourmetía y Punto">
+    </a>
+    <button type="button" class="brand brand-menu" id="menu-toggle" aria-expanded="false" aria-controls="site-nav">
+      <img class="brand-mark" src="assets/brand/mark-cream.webp" alt="">
+      <img class="brand-word" src="assets/brand/wordmark-cream.webp" alt="">
+      <span class="menu-caret" aria-hidden="true"></span>
+      <span class="visually-hidden">Menú</span>
+    </button>
+    <nav class="nav" id="site-nav" aria-label="Menú">
+      <a href="#/" data-nav="home">Inicio</a>
+      <a href="#servicios">Servicios</a>
+      <a href="#elaborados">Elaborados</a>
+      <a href="#catalogo">Catálogo</a>
+      <a href="#/tienda" data-nav="shop">Tienda en línea</a>
+    </nav>
+    <button type="button" class="cart-btn" id="open-cart" aria-haspopup="dialog">
+      Canasta <span id="cart-count">0</span>
+    </button>
+  </header>
+
+  <main id="contenido"></main>
+
+  <footer class="foot" id="pie"></footer>
+
+  <div class="drawer-back" id="drawer-back" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+    <header class="drawer-head">
+      <h2 id="drawer-title">Canasta</h2>
+      <button type="button" id="close-cart">Cerrar</button>
+    </header>
+    <div id="drawer-body"></div>
+    <p class="drawer-note">Vista previa de la canasta. No se cobra ni se envía un pedido.</p>
+  </aside>
+
+  <div class="float-social">
+    <button type="button" class="float-btn float-wa" id="wa-btn" aria-describedby="wa-tip">WhatsApp</button>
+    <span class="float-tip" id="wa-tip">¿Dudas? Escríbenos</span>
+  </div>
+  <div class="notice" id="notice" hidden>
+    <p id="notice-text"></p>
+    <button type="button" id="close-notice">Cerrar</button>
+  </div>
+
+  <div class="legal-back" id="legal-back" hidden></div>
+  <aside class="legal" id="legal" role="dialog" aria-modal="true" aria-labelledby="legal-title" hidden>
+    <header class="legal-head">
+      <h2 id="legal-title"></h2>
+      <button type="button" id="close-legal">Cerrar</button>
+    </header>
+    <div id="legal-body"></div>
+  </aside>
+  <p class="visually-hidden" id="live" aria-live="polite"></p>
+
+  <script src="assets/catalog.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,834 @@
+(function () {
+  var C = window.CATALOG;
+  if (!C || !C.products) {
+    document.getElementById("contenido").textContent = "No se cargó el listado.";
+    return;
+  }
+  var SAMPLES = [
+    { sku: "MUESTRA-Q1", name: "Queso manchego curado", price: "186", category: "Quesos", group: "quesos", leaf: "Quesos", description: "Muestra de la vista previa. El precio y la pieza se confirman en tienda.", image: "assets/v2/04-quesos.jpg", sample: true },
+    { sku: "MUESTRA-Q2", name: "Selección de quesos maduros", price: "248", category: "Quesos", group: "quesos", leaf: "Quesos", description: "Muestra de la vista previa. El precio y la pieza se confirman en tienda.", image: "assets/v2/04-quesos.jpg", sample: true },
+    { sku: "MUESTRA-Q3", name: "Tabla de quesos para compartir", price: "320", category: "Quesos", group: "quesos", leaf: "Quesos", description: "Muestra de la vista previa. El precio y la pieza se confirman en tienda.", image: "assets/v2/09-tablas.jpg", sample: true },
+    { sku: "MUESTRA-Q4", name: "Queso de importación", price: "215", category: "Quesos", group: "quesos", leaf: "Quesos", description: "Muestra de la vista previa. El precio y la pieza se confirman en tienda.", image: "assets/v2/04-quesos.jpg", sample: true },
+    { sku: "MUESTRA-C1", name: "Jamón serrano al corte", price: "168", category: "Charcutería", group: "charcuteria", leaf: "Charcutería", description: "Muestra de la vista previa. El precio y la pieza se confirman en tienda.", image: "assets/v2/05-charcuteria.jpg", sample: true },
+    { sku: "MUESTRA-C2", name: "Surtido de embutidos", price: "194", category: "Charcutería", group: "charcuteria", leaf: "Charcutería", description: "Muestra de la vista previa. El precio y la pieza se confirman en tienda.", image: "assets/v2/05-charcuteria.jpg", sample: true },
+    { sku: "MUESTRA-C3", name: "Tabla de charcutería", price: "340", category: "Charcutería", group: "charcuteria", leaf: "Charcutería", description: "Muestra de la vista previa. El precio y la pieza se confirman en tienda.", image: "assets/v2/09-tablas.jpg", sample: true },
+    { sku: "MUESTRA-C4", name: "Jamón serrano para llevar", price: "210", category: "Charcutería", group: "charcuteria", leaf: "Charcutería", description: "Muestra de la vista previa. El precio y la pieza se confirman en tienda.", image: "assets/v2/05-charcuteria.jpg", sample: true },
+    { sku: "MUESTRA-L1", name: "Conservas finas de la casa", price: "128", category: "Latería", group: "lateria", leaf: "Latería", description: "Muestra de la vista previa. El precio y la pieza se confirman en tienda.", image: "assets/v2/06-lateria.jpg", sample: true },
+    { sku: "MUESTRA-L2", name: "Selección de delicatesen", price: "156", category: "Latería", group: "lateria", leaf: "Latería", description: "Muestra de la vista previa. El precio y la pieza se confirman en tienda.", image: "assets/v2/06-lateria.jpg", sample: true },
+    { sku: "MUESTRA-L3", name: "Latería gourmet para regalo", price: "240", category: "Latería", group: "lateria", leaf: "Latería", description: "Muestra de la vista previa. El precio y la pieza se confirman en tienda.", image: "assets/v2/06-lateria.jpg", sample: true }
+  ];
+  C.products = C.products.concat(SAMPLES);
+
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var cart = [];
+  var GROUPS = [
+    { id: "all", label: "Todos" },
+    { id: "vinos", label: "Vinos" },
+    { id: "licores", label: "Licores" },
+    { id: "quesos", label: "Quesos" },
+    { id: "charcuteria", label: "Charcutería" },
+    { id: "lateria", label: "Latería" },
+    { id: "aceites", label: "Aceites y conservas" },
+    { id: "cerveza", label: "Cerveza" }
+  ];
+  var CATS = [
+    { id: "vinos", title: "Vinos", line: "Tintos, blancos, rosados y espumosos", img: "assets/v2/02-vinos.jpg" },
+    { id: "licores", title: "Licores", line: "Destilados y etiquetas seleccionadas", img: "assets/v2/03-licores.jpg" },
+    { id: "quesos", title: "Quesos", line: "Madurados, frescos y de importación", img: "assets/v2/04-quesos.jpg" },
+    { id: "charcuteria", title: "Charcutería y Jamón Serrano", line: "Embutidos y jamón al corte", img: "assets/v2/05-charcuteria.jpg" },
+    { id: "lateria", title: "Latería gourmet", line: "Conservas finas y delicatesen", img: "assets/v2/06-lateria.jpg" },
+    { id: "aceites", title: "Aceites y conservas", line: "Aceites de oliva, salsas y acompañamientos", img: "assets/v2/07-aceites.jpg" }
+  ];
+  var ESSENCE = "En Gourmetía y Punto reunimos vinos, licores, quesos y charcutería que no se eligen al azar. Cada botella, cada corte y cada tabla están pensados para compartir sin prisa, con el consejo cercano de quien disfruta la buena mesa tanto como tú.";
+  var MAPS = "https://share.google/D6wqnD484nZEixYFL";
+  var scrollOn = false;
+  var lastNav = "";
+  var menuOpen = false;
+  var shopMemory = { hash: "#/tienda", y: 0 };
+  var catsObserver = null;
+  var lockedVw = window.innerWidth || 0;
+  var lockedVh = window.innerHeight || 0;
+  var scrollTick = false;
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function money(raw) {
+    var n = Number(String(raw).trim());
+    if (!isFinite(n)) return String(raw);
+    var cents = Math.round(n * 100);
+    var abs = Math.abs(cents);
+    var pesos = Math.floor(abs / 100);
+    var frac = abs % 100;
+    var grouped = String(pesos).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (cents < 0 ? "-$" : "$") + grouped + (frac ? "." + String(frac).padStart(2, "0") : "");
+  }
+
+  function bySku(sku) {
+    for (var i = 0; i < C.products.length; i++) {
+      if (C.products[i].sku === sku) return C.products[i];
+    }
+    return null;
+  }
+
+  function hay(p) {
+    return (p.leaf + " " + p.category + " " + p.name).toLowerCase();
+  }
+
+  function inGroup(p, group) {
+    if (group === "all") return true;
+    if (group === "vinos" || group === "licores" || group === "cerveza") return p.group === group;
+    var t = hay(p);
+    if (group === "quesos") return p.group === "quesos" || t.indexOf("queso") !== -1;
+    if (group === "charcuteria") return p.group === "charcuteria" || /charcut|jam[oó]n|embutido|serrano/.test(t);
+    if (group === "lateria") return p.group === "lateria" || p.leaf === "Del Mar" || /later|conserva fina|delicatesen/.test(t);
+    if (group === "aceites") return p.leaf === "Aceite" || p.leaf === "Aceitunas" || p.leaf === "Jarabe";
+    return p.group === group;
+  }
+
+  function media(p, cls, eager) {
+    if (!p) return "";
+    if (p.image) {
+      return '<img class="' + cls + '" src="' + esc(p.image) + '" alt="' + esc(p.name) + '"' +
+        (eager ? "" : ' loading="lazy" decoding="async"') + ">";
+    }
+    var letter = (p.leaf || p.name || "?").trim().charAt(0).toUpperCase();
+    return '<div class="ph ' + cls + '" role="img" aria-label="Sin fotografía en el listado: ' + esc(p.name) + '">' +
+      '<span class="ph-leaf">' + esc(p.leaf) + '</span><b class="ph-letter" aria-hidden="true">' + esc(letter) +
+      "</b><small>Sin foto en el listado</small></div>";
+  }
+
+  function route() {
+    var raw = (location.hash || "#/").replace(/^#/, "");
+    if (raw.charAt(0) !== "/") raw = "/" + raw;
+    var bits = raw.split("?");
+    var path = bits[0];
+    var params = new URLSearchParams(bits[1] || "");
+    var parts = path.split("/").filter(Boolean);
+    if (parts[0] === "servicios" || parts[0] === "elaborados" || parts[0] === "catalogo" || parts[0] === "visita") {
+      return { view: "home", scroll: parts[0] };
+    }
+    if (parts[0] === "tienda") {
+      return { view: "shop", group: params.get("g") || "all", q: params.get("q") || "", sub: params.get("s") || "" };
+    }
+    if (parts[0] === "producto" && parts[1]) {
+      return { view: "product", sku: decodeURIComponent(parts[1]) };
+    }
+    return { view: "home" };
+  }
+
+  function cartCount() {
+    var n = 0;
+    cart.forEach(function (line) { n += line.qty; });
+    document.getElementById("cart-count").textContent = String(n);
+  }
+
+  function addToCart(sku) {
+    var p = bySku(sku);
+    if (!p) return;
+    var found = null;
+    cart.forEach(function (line) { if (line.sku === sku) found = line; });
+    if (found) found.qty += 1;
+    else cart.push({ sku: sku, qty: 1 });
+    cartCount();
+    document.getElementById("live").textContent = p.name + " en la canasta";
+    openCart();
+  }
+
+  function renderDrawer() {
+    var body = document.getElementById("drawer-body");
+    if (!cart.length) {
+      body.innerHTML = "<p>La canasta está vacía.</p>";
+      return;
+    }
+    var subtotal = 0;
+    var html = "";
+    cart.forEach(function (line) {
+      var p = bySku(line.sku);
+      if (!p) return;
+      var lineTotal = Number(p.price) * line.qty;
+      subtotal += lineTotal;
+      html += '<div class="line"><div class="line-thumb">' + media(p, "line-img", true) + "</div><div>" +
+        '<a href="#/producto/' + encodeURIComponent(p.sku) + '">' + esc(p.name) + "</a>" +
+        '<div class="qty"><button type="button" data-qty="-1" data-sku="' + esc(p.sku) + '">−</button><span>' + line.qty +
+        '</span><button type="button" data-qty="1" data-sku="' + esc(p.sku) + '">+</button>' +
+        '<button type="button" data-remove="' + esc(p.sku) + '">Quitar</button></div></div>' +
+        '<div class="line-amt"><small>Antes de IVA</small>' + money(lineTotal / 1.16) + "<small>Total</small>" + money(lineTotal) + "</div></div>";
+    });
+    var total = subtotal;
+    var neto = total / 1.16;
+    var iva = total - neto;
+    html += '<div class="totals">' +
+      '<div><span>Subtotal (antes de IVA)</span><span>' + money(neto) + "</span></div>" +
+      '<div><span>IVA incluido (16%)</span><span>' + money(iva) + "</span></div>" +
+      '<div class="ship"><span>Costo de envío</span><span>Por confirmar según zona</span></div>' +
+      '<p class="total"><span>Total</span><span>' + money(total) + "</span></p></div>" +
+      '<button type="button" class="pay-btn" id="go-checkout">Pasar a pagar</button>';
+    body.innerHTML = html;
+  }
+
+  function renderCheckout() {
+    var body = document.getElementById("drawer-body");
+    document.getElementById("drawer-title").textContent = "Datos del pedido";
+    body.innerHTML =
+      '<form class="checkout" id="checkout-form">' +
+        "<p>Pago como invitado. No hace falta crear una cuenta.</p>" +
+        '<label>Nombre completo<input name="nombre" required autocomplete="name"></label>' +
+        '<label>Correo electrónico<input name="correo" type="email" required autocomplete="email"></label>' +
+        '<label>Número de contacto (teléfono / WhatsApp)<input name="contacto" required autocomplete="tel"></label>' +
+        '<label>Nombre de quien recibe<input name="recibe" required></label>' +
+        '<label>Teléfono de quien recibe<input name="recibeTel" required></label>' +
+        '<label>Dirección de envío y código postal<input name="direccion" required autocomplete="street-address"></label>' +
+        '<label>Referencias de entrega<textarea name="referencias" rows="3" placeholder="Entre calles, edificio, interior, indicaciones"></textarea></label>' +
+        '<p class="drawer-note">Envío local el mismo día · Por confirmar según zona. El total de productos no cambia.</p>' +
+        '<fieldset class="gateways"><legend>Forma de pago</legend>' +
+          '<label><input type="radio" name="pasarela" value="Stripe" required> Stripe</label>' +
+          '<label><input type="radio" name="pasarela" value="PayPal"> PayPal</label>' +
+          '<label><input type="radio" name="pasarela" value="Mercado Pago"> Mercado Pago (Mercado Libre)</label>' +
+        "</fieldset>" +
+        '<p class="drawer-note">Pago simulado de la vista previa. No se realiza ningún cobro real.</p>' +
+        '<button type="submit">Confirmar pedido de prueba</button>' +
+        '<button type="button" id="back-canasta">Volver a la canasta</button>' +
+      "</form>";
+  }
+
+  function renderCheckoutDone(name, gateway) {
+    var body = document.getElementById("drawer-body");
+    document.getElementById("drawer-title").textContent = "Pedido de prueba";
+    body.innerHTML = "<p>Gracias, " + esc(name) + ". El pedido de prueba quedó registrado con " + esc(gateway) +
+      ".</p><p>Esta vista previa no cobra ni envía un pedido real.</p>" +
+      '<button type="button" class="pay-btn" id="close-cart-done">Cerrar</button>';
+  }
+
+  function openCart() {
+    closeLegal();
+    closeMenu();
+    document.getElementById("drawer-title").textContent = "Canasta";
+    renderDrawer();
+    document.getElementById("drawer").hidden = false;
+    document.getElementById("drawer-back").hidden = false;
+    document.getElementById("close-cart").focus();
+  }
+
+  function closeCart() {
+    document.getElementById("drawer").hidden = true;
+    document.getElementById("drawer-back").hidden = true;
+  }
+
+  function closeMenu() {
+    menuOpen = false;
+    var nav = document.getElementById("site-nav");
+    var btn = document.getElementById("menu-toggle");
+    if (nav) nav.classList.remove("is-open");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  }
+
+  function toggleMenu() {
+    menuOpen = !menuOpen;
+    document.getElementById("site-nav").classList.toggle("is-open", menuOpen);
+    document.getElementById("menu-toggle").setAttribute("aria-expanded", menuOpen ? "true" : "false");
+  }
+
+  function card(p) {
+    return '<a class="card" href="#/producto/' + encodeURIComponent(p.sku) + '">' +
+      '<div class="card-media">' + media(p, "card-img") + "</div>" +
+      '<p class="card-leaf">' + esc(p.leaf) + "</p>" +
+      '<h2 class="card-name">' + esc(p.name) + "</h2>" +
+      (p.sample ? '<span class="sample-pill">Muestra preview</span>' : "") +
+      '<p class="card-price">' + money(p.price) + "</p></a>";
+  }
+
+  function bits(text) {
+    return text.split(/(\s+)/).map(function (part) {
+      if (/^\s+$/.test(part)) return part;
+      return '<span class="bit">' + esc(part) + "</span>";
+    }).join("");
+  }
+
+  function renderHome(root) {
+    var cards = CATS.map(function (c) {
+      return '<a class="cat-card" href="#/tienda?g=' + encodeURIComponent(c.id) + '">' +
+        '<div class="cat-photo"><img src="' + c.img + '" alt="' + esc(c.title) + '"></div>' +
+        "<h3>" + esc(c.title) + "</h3><p>" + esc(c.line) + "</p></a>";
+    }).join("");
+    var progress = "";
+    for (var i = 0; i < 8; i++) progress += "<span></span>";
+    root.innerHTML =
+      '<section class="hero-scroll" id="inicio"><div class="hero-pin">' +
+        '<div class="hero-inner"><div class="hero-copy"><h1>Vinos, quesos y charcutería para compartir sin prisa.</h1></div>' +
+        '<div class="hero-frame"><img id="hero-board" src="assets/v2/01-hero.jpg" alt="Tabla de quesos y charcutería"></div></div>' +
+        '<div class="hero-progress" aria-hidden="true">' + progress + "</div>" +
+      "</div></section>" +
+      '<section class="cats" id="catalogo"><div class="cats-root"><div class="cats-pin">' +
+        '<div class="cats-copy"><h2>Nuestra selección</h2>' +
+        "<p>Vinos, licores, charcutería al corte y despensa gourmet elegidos para tu mesa.</p></div>" +
+        '<div class="cats-track-wrap"><div class="cats-track">' + cards + "</div></div>" +
+      "</div></div></section>" +
+      '<section class="essence" aria-label="Esencia"><p>' + bits(ESSENCE) + "</p></section>" +
+      '<section class="store-scroll" id="visita"><div class="store-pin">' +
+        "<h2>Pasa, te esperamos.</h2>" +
+        '<div class="store-frame"><img src="assets/v2/08-tienda.jpg" alt="Interior actual de la tienda"></div>' +
+      "</div></section>" +
+      '<div class="store-reveal" id="store-reveal" aria-hidden="true">' +
+        '<img src="assets/v2/08-tienda.jpg" alt="">' +
+        '<div class="scrim"></div>' +
+        "<h2>Gourmetía y Punto · Plaza Espacio Sur</h2>" +
+      "</div>" +
+      '<section class="services" id="servicios"><div class="svc-scroll"><div class="svc-stage">' +
+        '<h2 class="svc-title"><span>Servicios y</span> <em>elaborados</em></h2>' +
+        '<div class="svc-stack">' +
+        svcCard(0, "sage", "Tablas de quesos y charcutería", "Armadas al momento para disfrutar en tienda o en caja lista para llevar.", "assets/v2/09-tablas.jpg", "elaborados") +
+        svcCard(1, "terra", "Chapatas y elaborados", "Preparados al momento con ingredientes seleccionados de nuestra barra.", "assets/v2/10-chapatas.jpg") +
+        svcCard(2, "cream", "Catas y asesoría de maridaje", "Experiencias guiadas en tienda y recomendación personalizada para tu mesa.", "assets/v2/11-catas.jpg") +
+        svcCard(3, "graphite", "Canastas y regalos gourmet", "Armados a medida para celebraciones, eventos y regalos corporativos.", "assets/v2/12-canastas.jpg") +
+        "</div></div></div></section>";
+    layoutCats();
+    onScroll();
+  }
+
+  function svcCard(i, tone, title, line, img, extraId) {
+    var num = String(i + 1).padStart(2, "0");
+    return '<article class="svc-card" data-tone="' + tone + '" data-i="' + i + '"' +
+      (extraId ? ' id="' + extraId + '"' : "") + ">" +
+      '<span class="svc-num">' + num + "</span>" +
+      "<div><h3>" + esc(title) + "</h3><p>" + esc(line) + "</p></div>" +
+      '<div class="svc-photo"><img src="' + img + '" alt="' + esc(title) + '"></div></article>';
+  }
+
+  function renderFooter() {
+    var embed = "https://maps.google.com/maps?q=" + encodeURIComponent("Plaza Espacio Sur, Av. Insurgentes Sur 3655, Miguel Hidalgo 1ra Secc, Tlalpan, 14260 Ciudad de México, CDMX") + "&z=16&output=embed";
+    document.getElementById("pie").innerHTML =
+      '<div class="foot-grid">' +
+        "<div><h2>Plaza Espacio Sur</h2>" +
+          '<div class="map-frame"><iframe title="Mapa de Gourmetía y Punto en Plaza Espacio Sur" src="' + embed + '" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>' +
+          '<a class="map-btn" href="' + MAPS + '" target="_blank" rel="noopener noreferrer">Abrir en Google Maps</a></div>' +
+        '<div class="review-card"><h2>Reseñas en Google</h2>' +
+          "<p>Las reseñas en vivo se sincronizan en el sitio de WordPress. Aquí puedes abrir el perfil de Google del negocio.</p>" +
+          '<div class="review-actions">' +
+            '<a href="' + MAPS + '" target="_blank" rel="noopener noreferrer">Ver reseñas en Google</a>' +
+            '<a href="' + MAPS + '" target="_blank" rel="noopener noreferrer">Dejar una reseña</a>' +
+          "</div></div></div>" +
+      '<div class="contact">' +
+        "<h2>Contacto y horario</h2>" +
+        "<p>Av. Insurgentes Sur #3655, Plaza Espacio Sur, PB Local 2, Col. Miguel Hidalgo 1ra Sección, Alcaldía Tlalpan, C.P. 14260, Ciudad de México</p>" +
+        '<p><a href="mailto:contacto@gourmetiaypunto.mx">contacto@gourmetiaypunto.mx</a></p>' +
+        "<p>Lun a Vie de 10:00 a 21:00 hrs · Sáb de 10:00 a 19:00 hrs</p>" +
+      "</div>" +
+      '<div class="socials" aria-label="Redes">' +
+        '<a class="social" href="https://www.instagram.com/gourmetiaypuntomx?gwpx=em4wajI2dXNkem1n" target="_blank" rel="noopener noreferrer">Instagram</a>' +
+        '<a class="social" href="https://www.facebook.com/share/1FNoNwPxXS/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer">Facebook</a>' +
+        '<a class="social" href="' + MAPS + '" target="_blank" rel="noopener noreferrer">Google Business</a>' +
+        '<span class="pending">TikTok <small>pendiente</small></span>' +
+        '<span class="pending">WhatsApp <small>pendiente</small></span>' +
+      "</div>" +
+      '<div class="legal-nav">' +
+        '<button type="button" class="legal-link" data-legal="privacidad">Aviso de privacidad</button>' +
+        '<button type="button" class="legal-link" data-legal="terminos">Términos y condiciones</button>' +
+        '<button type="button" class="legal-link" data-legal="devoluciones">Política de devoluciones</button>' +
+        '<button type="button" class="legal-link" data-legal="envios">Política de envíos y entregas</button>' +
+        '<button type="button" class="legal-link" data-legal="cookies">Política de cookies</button>' +
+      "</div>" +
+      '<p class="age-legend">La venta de vinos, licores y bebidas alcohólicas es exclusiva para mayores de 18 años. Evita el exceso. El resto de nuestros productos gourmet no tiene restricción de edad.</p>';
+  }
+
+  var LEGAL = {
+    privacidad: {
+      title: "Aviso de privacidad",
+      html:
+        "<p>Responsable: <strong>Rakitin Group SAPI de CV</strong>, con domicilio en Plaza Espacio Sur, Av. Insurgentes Sur 3655, PB Local 2, Tlalpan, Ciudad de México. Correo: <a href=\"mailto:contacto@gourmetiaypunto.mx\">contacto@gourmetiaypunto.mx</a>.</p>" +
+        "<p>Este aviso se emite conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</p>" +
+        "<h3>Finalidades primarias</h3><p>Atender pedidos, entregas, facturación, aclaraciones y la relación comercial con quien compra o visita la tienda.</p>" +
+        "<h3>Finalidades secundarias</h3><p>Enviar información de productos, catas y novedades, solo si la persona no se opone.</p>" +
+        "<h3>Pasarelas de pago</h3><p>Los cobros en línea, cuando existan, se procesan mediante Stripe, PayPal y Mercado Pago. Esas plataformas tratan los datos de pago conforme a sus propios avisos.</p>" +
+        "<h3>Derechos ARCO</h3><p>Puedes solicitar acceso, rectificación, cancelación u oposición escribiendo a contacto@gourmetiaypunto.mx. Responderemos en un plazo máximo de 20 días hábiles. Si procede, lo haremos efectivo dentro de los 15 días hábiles siguientes.</p>"
+    },
+    terminos: {
+      title: "Términos y condiciones",
+      html:
+        "<p>Gourmetía y Punto es operado por <strong>Rakitin Group SAPI de CV</strong>. Aplican el marco legal federal de México y de la Ciudad de México, entre ellos el Código de Comercio, la Ley Federal de Protección al Consumidor, la competencia de PROFECO, la Ley General de Salud y la Ley de Establecimientos Mercantiles de la Ciudad de México.</p>" +
+        "<p>La venta de bebidas alcohólicas es exclusiva para mayores de 18 años, con INE o pasaporte vigente. El resto de los productos gourmet no tiene restricción de edad.</p>" +
+        "<p>Los precios se expresan en pesos mexicanos (MXN) e incluyen IVA. Los pagos en línea, cuando existan, se realizan mediante Stripe, PayPal o Mercado Pago.</p>" +
+        "<p>Para facturación escribe a <a href=\"mailto:contacto@gourmetiaypunto.mx\">contacto@gourmetiaypunto.mx</a>.</p>"
+    },
+    devoluciones: {
+      title: "Política de devoluciones",
+      html:
+        "<p>Conforme a la Ley Federal de Protección al Consumidor, los productos no perecederos, cerrados y con sellos intactos pueden cambiarse o devolverse dentro de los <strong>5 días naturales</strong> siguientes a la compra.</p>" +
+        "<p>Si el producto llega dañado, con defecto o distinto a lo pedido, repórtalo en un plazo de 24 horas, con fotografía, a <a href=\"mailto:contacto@gourmetiaypunto.mx\">contacto@gourmetiaypunto.mx</a>.</p>" +
+        "<p>Por razones sanitarias no aplican cambios ni devoluciones de perecederos —quesos y charcutería al corte—, de elaborados al momento, ni de botellas abiertas.</p>" +
+        "<p>Los reembolsos se hacen en 5 a 10 días hábiles, al mismo método de pago.</p>"
+    },
+    envios: {
+      title: "Política de envíos y entregas",
+      html:
+        "<p>La recolección en Plaza Espacio Sur no tiene costo, de lunes a viernes de 10:00 a 21:00 hrs y el sábado de 10:00 a 19:00 hrs.</p>" +
+        "<p>El envío local en la Ciudad de México, con zonas, costos y plazos, está <strong>[Pendiente de confirmar]</strong>.</p>" +
+        "<p>En entregas que incluyan bebidas alcohólicas es obligatoria la verificación de identificación oficial vigente que acredite 18 años o más.</p>"
+    },
+    cookies: {
+      title: "Política de cookies",
+      html:
+        "<p>Este sitio puede usar cookies estrictamente necesarias para funcionar, cookies de preferencias y cookies analíticas opcionales.</p>" +
+        "<p>Puedes administrarlas o borrarlas desde la configuración de tu navegador. Bloquear las cookies necesarias puede afectar el funcionamiento de la vista previa.</p>" +
+        "<p>El tratamiento de datos personales se describe en el Aviso de privacidad.</p>"
+    }
+  };
+
+  function openLegal(id) {
+    var item = LEGAL[id];
+    if (!item) return;
+    closeCart();
+    closeMenu();
+    document.getElementById("legal-title").textContent = item.title;
+    document.getElementById("legal-body").innerHTML = item.html;
+    document.getElementById("legal").hidden = false;
+    document.getElementById("legal-back").hidden = false;
+    document.getElementById("close-legal").focus();
+  }
+
+  function closeLegal() {
+    document.getElementById("legal").hidden = true;
+    document.getElementById("legal-back").hidden = true;
+  }
+
+  function beerType(p) {
+    var n = p.name.toLowerCase();
+    if (n.indexOf("lata") !== -1) return "Lata";
+    if (n.indexOf("bot") !== -1 || n.indexOf("botella") !== -1) return "Botella";
+    return "Botella";
+  }
+
+  function subcats(group) {
+    if (group !== "vinos" && group !== "licores" && group !== "cerveza") return [];
+    var seen = {};
+    var list = [];
+    C.products.forEach(function (p) {
+      if (!inGroup(p, group)) return;
+      var label = group === "cerveza" ? beerType(p) : p.leaf;
+      if (!label || seen[label]) return;
+      seen[label] = true;
+      list.push(label);
+    });
+    return list;
+  }
+
+  function renderShop(root, state) {
+    var buttons = GROUPS.map(function (g) {
+      return '<button type="button" data-group="' + g.id + '" aria-pressed="' + (state.group === g.id ? "true" : "false") + '">' + esc(g.label) + "</button>";
+    }).join("");
+    var subs = subcats(state.group);
+    var subButtons = "";
+    if (subs.length) {
+      subButtons = '<div class="filters subfilters" role="group" aria-label="Tipo">' +
+        '<button type="button" data-sub="" aria-pressed="' + (!state.sub ? "true" : "false") + '">Todos</button>' +
+        subs.map(function (label) {
+          return '<button type="button" data-sub="' + esc(label) + '" aria-pressed="' + (state.sub === label ? "true" : "false") + '">' + esc(label) + "</button>";
+        }).join("") + "</div>";
+    }
+    var shown = C.products.filter(function (p) {
+      if (!inGroup(p, state.group)) return false;
+      if (state.sub) {
+        var label = state.group === "cerveza" ? beerType(p) : p.leaf;
+        if (label !== state.sub) return false;
+      }
+      if (state.q && p.name.toLowerCase().indexOf(state.q.toLowerCase()) === -1) return false;
+      return true;
+    });
+    if (state.group === "quesos") {
+      shown.sort(function (a, b) {
+        return (a.image ? 0 : 1) - (b.image ? 0 : 1);
+      });
+    }
+    root.innerHTML =
+      '<header class="page-head"><p class="kicker">Tienda en línea</p><h1>Tienda en línea</h1>' +
+      '<p class="lede">Precios en MXN, con IVA incluido. ' + shown.length + (shown.length === 1 ? " producto." : " productos.") + "</p>" +
+      '<form class="search" role="search"><label class="visually-hidden" for="q">Buscar por nombre</label>' +
+      '<input id="q" type="search" name="q" value="' + esc(state.q) + '" placeholder="Buscar por nombre"></form>' +
+      '<div class="filters" role="group" aria-label="Filtrar">' + buttons + "</div>" + subButtons + "</header>" +
+      '<div class="grid">' + (shown.length ? shown.map(card).join("") : "<p class=\"pad\">Ningún producto coincide.</p>") + "</div>";
+    var form = root.querySelector(".search");
+    if (form) form.addEventListener("submit", function (e) { e.preventDefault(); });
+    var input = document.getElementById("q");
+    if (input) {
+      input.addEventListener("input", function () {
+        var next = "#/tienda?g=" + encodeURIComponent(state.group) + (state.sub ? "&s=" + encodeURIComponent(state.sub) : "") + "&q=" + encodeURIComponent(input.value);
+        if (location.hash !== next) history.replaceState(null, "", next);
+        render();
+        var again = document.getElementById("q");
+        if (again) { again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
+      });
+    }
+  }
+
+  function groupLabel(id) {
+    for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i].id === id) return GROUPS[i].label;
+    return id;
+  }
+
+  function renderProduct(root, sku) {
+    var p = bySku(sku);
+    if (!p) {
+      root.innerHTML = '<div class="pad"><p>Ese SKU no está en el listado.</p><p><a href="#/tienda">Volver a la tienda</a></p></div>';
+      return;
+    }
+    document.title = p.name + " — Gourmetía y Punto";
+    var copy = p.description ? '<p class="product-copy">' + esc(p.description) + "</p>" : "";
+    var related = C.products.filter(function (x) { return x.group === p.group && x.sku !== p.sku; }).slice(0, 3);
+    root.innerHTML =
+      '<article class="product"><div class="product-media">' + media(p, "product-photo", true) + "</div><div>" +
+      '<button type="button" class="back-btn" id="shop-back">← Regresar</button>' +
+      '<p class="kicker">' + esc(p.category) + "</p><h1>" + esc(p.name) + "</h1>" +
+      (p.sample ? '<p><span class="sample-pill">Muestra preview</span></p>' : "") +
+      '<p class="product-price">' + money(p.price) + "</p>" + copy +
+      '<dl class="specs"><div><dt>SKU</dt><dd>' + esc(p.sku) + "</dd></div><div><dt>Categoría</dt><dd>" + esc(p.category) + "</dd></div></dl>" +
+      '<button type="button" class="add" data-add="' + esc(p.sku) + '">Agregar a la canasta</button>' +
+      '<p class="demo-note">Vista previa. No se cobra ni se envía un pedido.</p>' +
+      '<p><a class="text-link" href="#/tienda?g=' + encodeURIComponent(p.group) + '">Ver ' + esc(groupLabel(p.group)) + "</a></p></div></article>" +
+      (related.length ? '<section class="pad"><h2 class="section-title">En la misma sección</h2><div class="grid">' + related.map(card).join("") + "</div></section>" : "");
+  }
+
+  function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
+
+  function isNarrow() {
+    return window.matchMedia("(max-width: 899px)").matches;
+  }
+
+  function scrollVh() {
+    if (isNarrow() && lockedVh) return lockedVh;
+    return window.innerHeight || 1;
+  }
+
+  function lockHeroRunway() {
+    var hero = document.querySelector(".hero-scroll");
+    var pin = document.querySelector(".hero-pin");
+    if (!hero) return;
+    if (!isNarrow()) {
+      hero.style.height = "";
+      if (pin) pin.style.height = "";
+      return;
+    }
+    var vh = lockedVh || window.innerHeight || 1;
+    hero.style.height = Math.round(vh * 4.2) + "px";
+    if (pin) pin.style.height = vh + "px";
+  }
+
+  function layoutCats() {
+    var root = document.querySelector(".cats-root");
+    if (!root) return;
+    var pin = root.querySelector(".cats-pin");
+    var track = root.querySelector(".cats-track");
+    var wrap = root.querySelector(".cats-track-wrap");
+    var narrow = window.matchMedia("(max-width: 899px)").matches;
+    root.classList.remove("is-pinned");
+    root.style.height = "";
+    if (track) track.style.transform = "";
+    if (reduce || narrow || !pin || !track || !wrap) return;
+    root.classList.add("is-pinned");
+    var distance = Math.max(0, track.scrollWidth - wrap.clientWidth + 56);
+    root.style.height = (window.innerHeight + distance * 1.85) + "px";
+  }
+
+  function scheduleCats() {
+    layoutCats();
+    onScroll();
+  }
+
+  function watchCats() {
+    if (catsObserver) catsObserver.disconnect();
+    var track = document.querySelector(".cats-track");
+    var wrap = document.querySelector(".cats-track-wrap");
+    if (!track || typeof ResizeObserver === "undefined") return;
+    catsObserver = new ResizeObserver(function () { scheduleCats(); });
+    catsObserver.observe(track);
+    if (wrap) catsObserver.observe(wrap);
+    [].forEach.call(track.querySelectorAll("img"), function (img) {
+      if (!img.complete) img.addEventListener("load", scheduleCats, { once: true });
+    });
+  }
+
+  function onScroll() {
+    var vh = window.innerHeight || 1;
+    var heroVh = scrollVh();
+    var hero = document.querySelector(".hero-scroll");
+    var board = document.getElementById("hero-board");
+    if (hero && board) {
+      var hr = hero.getBoundingClientRect();
+      var hspan = Math.max(1, hero.offsetHeight - heroVh);
+      var hp = reduce ? 0 : clamp(-hr.top / hspan, 0, 1);
+      board.style.transform = "translate3d(0,0,0) rotate(" + (hp * 240).toFixed(2) + "deg)";
+      var marks = document.querySelectorAll(".hero-progress span");
+      var lit = Math.round(hp * marks.length);
+      [].forEach.call(marks, function (el, i) { el.classList.toggle("is-on", i < lit || (hp === 0 && i === 0)); });
+    }
+
+    var cats = document.querySelector(".cats-root");
+    if (cats && cats.classList.contains("is-pinned")) {
+      var track = cats.querySelector(".cats-track");
+      var wrap = cats.querySelector(".cats-track-wrap");
+      var rect = cats.getBoundingClientRect();
+      var distance = Math.max(0, track.scrollWidth - wrap.clientWidth + 56);
+      var span = Math.max(1, cats.offsetHeight - vh);
+      var progress = clamp(-rect.top / span, 0, 1);
+      track.style.transform = "translate3d(" + (-progress * distance) + "px,0,0)";
+    }
+
+    var essence = document.querySelector(".essence");
+    if (essence) {
+      var bitsEls = essence.querySelectorAll(".bit");
+      var er = essence.getBoundingClientRect();
+      var ep = reduce ? 1 : clamp((vh * 0.72 - er.top) / (vh * 0.7), 0, 1);
+      var n = Math.round(ep * bitsEls.length);
+      [].forEach.call(bitsEls, function (el, i) { el.classList.toggle("is-on", i < n); });
+    }
+
+    var store = document.querySelector(".store-scroll");
+    var reveal = document.getElementById("store-reveal");
+    if (store && reveal) {
+      var sr = store.getBoundingClientRect();
+      var sspan = Math.max(1, store.offsetHeight - vh);
+      var img = reveal.querySelector("img");
+      var scrim = reveal.querySelector(".scrim");
+      var title = reveal.querySelector("h2");
+      var frame = store.querySelector(".store-frame");
+      var services = document.querySelector(".services");
+      var svcTop = services ? services.getBoundingClientRect().top : vh;
+      var covered = svcTop <= 0;
+      var covering = svcTop < vh;
+      var exiting = sr.top < 0 && (sr.bottom <= vh + 1 || covering);
+      if (reduce || sr.top >= vh || covered) {
+        reveal.classList.remove("is-live");
+        if (frame) frame.style.opacity = "1";
+        img.style.clipPath = "";
+        img.style.transform = "";
+        title.style.opacity = "";
+        scrim.style.opacity = "";
+      } else {
+        var entry = clamp((vh - sr.top) / Math.max(1, vh * 0.85), 0, 1);
+        var pinned = clamp(-sr.top / sspan, 0, 1);
+        var sp = (exiting || covering) ? 1 : (sr.top > 0 ? entry * 0.42 : 0.42 + pinned * 0.58);
+        reveal.classList.add("is-live");
+        if (frame) frame.style.opacity = "0";
+        var fr = frame.getBoundingClientRect();
+        if (exiting || covering || sp >= 0.98) {
+          img.style.clipPath = "inset(0px 0px 0px 0px round 0px)";
+          scrim.style.opacity = "1";
+          title.style.opacity = "1";
+        } else {
+          var t = clamp(sp / 0.9, 0, 1);
+          var ease = t * t * (3 - 2 * t);
+          var top = Math.max(0, fr.top) * (1 - ease);
+          var right = Math.max(0, window.innerWidth - fr.right) * (1 - ease);
+          var bottom = Math.max(0, vh - fr.bottom) * (1 - ease);
+          var left = Math.max(0, fr.left) * (1 - ease);
+          var radius = 18 * (1 - ease);
+          img.style.clipPath = "inset(" + top + "px " + right + "px " + bottom + "px " + left + "px round " + radius + "px)";
+          scrim.style.opacity = String(clamp((sp - 0.62) / 0.22, 0, 1));
+          title.style.opacity = String(clamp((sp - 0.78) / 0.16, 0, 1));
+        }
+        img.style.transform = "translateZ(0)";
+      }
+    }
+
+    var svc = document.querySelector(".svc-scroll");
+    if (svc && !reduce) {
+      var cards = svc.querySelectorAll(".svc-card");
+      var vr = svc.getBoundingClientRect();
+      var vspan = Math.max(1, svc.offsetHeight - vh);
+      var vp = clamp(-vr.top / vspan, 0, 1);
+      var active = vp * (cards.length - 1);
+      [].forEach.call(cards, function (card, i) {
+        var depth = Math.max(0, active - i);
+        var enter = i === 0 ? 1 : clamp(active - (i - 1), 0, 1);
+        var y = (1 - enter) * Math.round(vh * 0.72) - depth * 18;
+        var scale = 1 - Math.min(depth, 3) * 0.04;
+        card.style.zIndex = String(10 + i);
+        card.style.transform = "translate3d(0," + y.toFixed(1) + "px,0) scale(" + scale.toFixed(3) + ")";
+        card.style.filter = depth > 0.15 ? "brightness(" + (1 - Math.min(depth, 3) * 0.06).toFixed(3) + ")" : "";
+        card.style.opacity = i === 0 || enter > 0 ? "1" : "0";
+      });
+    }
+  }
+
+  function render() {
+    var state = route();
+    var root = document.getElementById("contenido");
+    document.body.classList.toggle("shop-view", state.view === "shop");
+    document.body.classList.toggle("product-view", state.view === "product");
+    document.title = state.view === "shop" ? "Tienda en línea — Gourmetía y Punto" : (state.view === "home" ? "Gourmetía y Punto" : document.title);
+    [].forEach.call(document.querySelectorAll("[data-nav]"), function (a) {
+      var on = (state.view === "home" && a.getAttribute("data-nav") === "home") || (state.view === "shop" && a.getAttribute("data-nav") === "shop");
+      if (on) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    });
+    var navKey = state.view === "product" ? "product:" + state.sku : state.view;
+    closeMenu();
+    var reveal = document.getElementById("store-reveal");
+    if (reveal) reveal.classList.remove("is-live");
+    root.innerHTML = "";
+    if (state.view === "shop") renderShop(root, state);
+    else if (state.view === "product") renderProduct(root, state.sku);
+    else {
+      renderHome(root);
+      lockHeroRunway();
+      watchCats();
+      scheduleCats();
+      window.setTimeout(scheduleCats, 120);
+      window.setTimeout(scheduleCats, 480);
+    }
+    if (state.view === "shop") {
+      shopMemory.hash = location.hash || "#/tienda";
+    }
+    if (navKey !== lastNav && state.view !== "home" && state.view !== "shop") window.scrollTo(0, 0);
+    if (state.view === "shop" && shopMemory.restore) {
+      var restoreY = shopMemory.y || 0;
+      shopMemory.restore = false;
+      window.scrollTo(0, restoreY);
+      window.requestAnimationFrame(function () { window.scrollTo(0, restoreY); });
+    } else if (navKey !== lastNav && state.view === "shop") {
+      window.scrollTo(0, 0);
+    }
+    lastNav = navKey;
+    if (state.scroll) {
+      var target = document.getElementById(state.scroll);
+      if (target) target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    }
+  }
+
+  function goHash(hash) {
+    if (!hash) hash = "#/";
+    if (location.hash !== hash) location.hash = hash;
+    else render();
+  }
+
+  document.body.addEventListener("click", function (e) {
+    var link = e.target.closest('a[href^="#"]');
+    if (link && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+      var href = link.getAttribute("href");
+      if (href === "#contenido") return;
+      if (href.indexOf("#/producto/") === 0) {
+        shopMemory.hash = location.hash || "#/tienda";
+        shopMemory.y = window.scrollY || 0;
+      }
+      e.preventDefault();
+      goHash(href);
+      return;
+    }
+    var legalBtn = e.target.closest("[data-legal]");
+    if (legalBtn) { openLegal(legalBtn.getAttribute("data-legal")); return; }
+    if (e.target.closest("#menu-toggle")) { toggleMenu(); return; }
+    if (e.target.closest("#site-nav a")) { closeMenu(); }
+    if (e.target.closest("#shop-back")) {
+      shopMemory.restore = true;
+      goHash(shopMemory.hash || "#/tienda");
+      return;
+    }
+    var groupBtn = e.target.closest("[data-group]");
+    if (groupBtn) {
+      var q = (document.getElementById("q") || {}).value || "";
+      goHash("#/tienda?g=" + encodeURIComponent(groupBtn.getAttribute("data-group")) + (q ? "&q=" + encodeURIComponent(q) : ""));
+      return;
+    }
+    var subBtn = e.target.closest("[data-sub]");
+    if (subBtn) {
+      var stateNow = route();
+      var q2 = (document.getElementById("q") || {}).value || "";
+      var sub = subBtn.getAttribute("data-sub") || "";
+      goHash("#/tienda?g=" + encodeURIComponent(stateNow.group) + (sub ? "&s=" + encodeURIComponent(sub) : "") + (q2 ? "&q=" + encodeURIComponent(q2) : ""));
+      return;
+    }
+    if (e.target.closest("#go-checkout")) { renderCheckout(); return; }
+    if (e.target.closest("#back-canasta")) {
+      document.getElementById("drawer-title").textContent = "Canasta";
+      renderDrawer();
+      return;
+    }
+    if (e.target.closest("#close-cart-done")) { closeCart(); return; }
+    if (e.target.closest("#wa-btn")) { showNotice("WhatsApp oficial por conectar"); return; }
+    if (e.target.closest("#close-notice")) { document.getElementById("notice").hidden = true; return; }
+    var add = e.target.closest("[data-add]");
+    if (add) { addToCart(add.getAttribute("data-add")); return; }
+    var qty = e.target.closest("[data-qty]");
+    if (qty) {
+      var sku = qty.getAttribute("data-sku");
+      var delta = Number(qty.getAttribute("data-qty"));
+      cart.forEach(function (line) { if (line.sku === sku) line.qty += delta; });
+      cart = cart.filter(function (line) { return line.qty > 0; });
+      cartCount();
+      renderDrawer();
+      return;
+    }
+    var remove = e.target.closest("[data-remove]");
+    if (remove) {
+      cart = cart.filter(function (line) { return line.sku !== remove.getAttribute("data-remove"); });
+      cartCount();
+      renderDrawer();
+    }
+  });
+
+  function showNotice(text) {
+    document.getElementById("notice-text").textContent = text;
+    document.getElementById("notice").hidden = false;
+  }
+
+  document.getElementById("drawer").addEventListener("submit", function (e) {
+    if (e.target.id !== "checkout-form") return;
+    e.preventDefault();
+    var form = e.target;
+    var gateway = (form.querySelector('input[name="pasarela"]:checked') || {}).value || "";
+    renderCheckoutDone(form.nombre.value.trim() || "invitado", gateway);
+    cart = [];
+    cartCount();
+  });
+
+  document.getElementById("open-cart").addEventListener("click", openCart);
+  document.getElementById("close-cart").addEventListener("click", closeCart);
+  document.getElementById("drawer-back").addEventListener("click", closeCart);
+  document.getElementById("close-legal").addEventListener("click", closeLegal);
+  document.getElementById("legal-back").addEventListener("click", closeLegal);
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { closeCart(); closeLegal(); closeMenu(); }
+  });
+
+  if (!scrollOn) {
+    scrollOn = true;
+    window.addEventListener("scroll", function () {
+      if (document.body.classList.contains("shop-view")) shopMemory.y = window.scrollY || 0;
+      if (scrollTick) return;
+      scrollTick = true;
+      requestAnimationFrame(function () {
+        scrollTick = false;
+        onScroll();
+      });
+    }, { passive: true });
+    window.addEventListener("resize", function () {
+      if (window.innerWidth !== lockedVw) {
+        lockedVw = window.innerWidth;
+        lockedVh = window.innerHeight;
+        lockHeroRunway();
+      }
+      scheduleCats();
+    });
+    window.addEventListener("orientationchange", function () {
+      window.setTimeout(function () {
+        lockedVw = window.innerWidth;
+        lockedVh = window.innerHeight;
+        lockHeroRunway();
+        scheduleCats();
+      }, 80);
+    });
+    window.addEventListener("load", function () {
+      lockHeroRunway();
+      scheduleCats();
+    });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleCats);
+  }
+  window.addEventListener("hashchange", render);
+
+  document.documentElement.setAttribute("data-theme", "c");
+  renderFooter();
+  cartCount();
+  render();
+})();
