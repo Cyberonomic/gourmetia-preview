@@ -27,6 +27,10 @@
     "title": "Aviso de Privacidad Simplificado",
     "html": "<p><strong>Rakitin Group, S.A.P.I. de C.V.</strong> (RFC RGR230706UT6), operadora de <strong>Gourmetía y Punto</strong>, con domicilio en Plaza Espacio Sur, Av. Insurgentes Sur 3655, PB Local 2, Col. Miguel Hidalgo 1ra Sección, Alcaldía Tlalpan, Ciudad de México, C.P. 14267, tratará tus datos personales y, en su caso, los de quien reciba tu pedido, para registrar y atender tu pedido o solicitud, procesar el pago, coordinar la entrega o recolección, verificar la mayoría de edad en pedidos con bebidas alcohólicas, emitir facturas y atender aclaraciones. También podremos usarlos para enviarte promociones, catas y novedades; si no lo deseas, escríbenos a <a href=\"mailto:contacto@gourmetiaypunto.mx\">contacto@gourmetiaypunto.mx</a> con el asunto “No finalidades secundarias”. Tu negativa no afecta tu compra.</p>\n<p>Consulta nuestro <a href=\"[enlace al Aviso de Privacidad Integral]\" data-legal=\"privacidad\">Aviso de Privacidad Integral</a>, incluidas las transferencias de datos y la forma de ejercer tus derechos ARCO.</p>"
   },
+  "avisoSimplificadoAlertasVip": {
+    "title": "Aviso de Privacidad Simplificado",
+    "html": "<p><strong>Rakitin Group, S.A.P.I. de C.V.</strong> (Av. Insurgentes Sur 3655, Local 2, Tlalpan, CDMX, C.P. 14267) usará tu correo solo para enviarte alertas de novedades, catas y promociones; date de baja cuando quieras en <a href=\"mailto:contacto@gourmetiaypunto.mx\">contacto@gourmetiaypunto.mx</a>. Consulta el <a href=\"#privacidad\">Aviso de Privacidad Integral</a>.</p>"
+  },
   "checkoutCheckboxes": {
     "terms": {
       "required": true,
@@ -68,7 +72,7 @@
     "operator": "Rakitin Group, S.A.P.I. de C.V.",
     "rfc": "RGR230706UT6",
     "updated": "24 de diciembre de 2026",
-    "keysNote": "privacidad, terminos, devoluciones, envios, cookies match the LEGAL object keys in V2.3 app.js ({title, html}); avisoSimplificado + avisoSimplificadoCheckout + checkoutCheckboxes are new.",
+    "keysNote": "privacidad, terminos, devoluciones, envios, cookies match the LEGAL object keys in V2.3 app.js ({title, html}); avisoSimplificado + avisoSimplificadoCheckout + avisoSimplificadoAlertasVip + checkoutCheckboxes are new.",
     "placeholders": []
   }
 }
