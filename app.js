@@ -1,7 +1,12 @@
 (function () {
   var C = window.CATALOG;
+  var L = window.LEGAL_TEXTS;
   if (!C || !C.products) {
     document.getElementById("contenido").textContent = "No se cargó el listado.";
+    return;
+  }
+  if (!L || !L.privacidad) {
+    document.getElementById("contenido").textContent = "No se cargaron los textos legales.";
     return;
   }
   var SAMPLES = [
@@ -41,6 +46,11 @@
   ];
   var ESSENCE = "En Gourmetía y Punto reunimos vinos, licores, quesos y charcutería que no se eligen al azar. Cada botella, cada corte y cada tabla están pensados para compartir sin prisa, con el consejo cercano de quien disfruta la buena mesa tanto como tú.";
   var MAPS = "https://share.google/D6wqnD484nZEixYFL";
+  var ADDRESS = "Plaza Espacio Sur, Av. Insurgentes Sur 3655, PB Local 2, Col. Miguel Hidalgo 1ra Sección, Alcaldía Tlalpan, Ciudad de México, C.P. 14267";
+  var HOURS = "Lun a Vie 10:00–21:00 · Sáb 10:00–19:00 · Domingos cerrado";
+  var WA_BASE = "https://wa.me/525523422779";
+  var PHONE_DISPLAY = "+52 55 2342 2779";
+  var PHONE_SHORT = "55-2342-2779";
   var scrollOn = false;
   var lastNav = "";
   var menuOpen = false;
@@ -125,8 +135,23 @@
     return hash;
   }
 
-  function waAsk(message) {
-    showNotice("WhatsApp oficial por conectar. Mensaje listo: " + message);
+  function waHref(message) {
+    return WA_BASE + (message ? "?text=" + encodeURIComponent(message) : "");
+  }
+
+  function cartHasAlcohol() {
+    return cart.some(function (line) {
+      var p = bySku(line.sku);
+      return p && isAlcohol(p);
+    });
+  }
+
+  function alcoholFeeNotice() {
+    return '<div class="fee-note">' +
+      "<p>Si un pedido con bebidas alcohólicas regresa a la tienda porque no pudo entregarse por causas atribuibles al comprador (ausencia, falta de persona mayor de 18 años que reciba, falta de identificación oficial vigente, minoría de edad o signos visibles de intoxicación), podrán descontarse del reembolso los cargos por retorno y, en su caso, por el envío original, <strong>únicamente si fueron informados y mostrados antes de confirmar el pedido</strong>, conforme a las tarifas vigentes mostradas expresamente en pantalla antes de confirmar el pedido y a nuestra Política de Envíos y Entregas.</p>" +
+      "<p><strong>Cargos por regreso a tienda.</strong> En ese caso, cuando la entrega falle por causas atribuibles al comprador, podrán descontarse del reembolso los siguientes cargos, <strong>siempre que se hayan informado y mostrado antes de confirmar el pedido</strong>: (a) el costo del viaje de retorno a tienda; (b) en su caso, el costo del envío original; y (c) si solicitas un nuevo intento de entrega, el costo del reenvío, conforme a las tarifas vigentes que se muestren expresamente en pantalla antes de confirmar el pedido.</p>" +
+      "<p>Durante la Fase 1 el sitio funciona como catálogo en línea sin pagos en línea. Las tarifas vigentes de retorno y reenvío se mostrarán en pantalla antes de confirmar el pedido cuando se habilite la entrega en la Fase 2.</p>" +
+      "</div>";
   }
 
   function media(p, cls, eager) {
@@ -222,8 +247,29 @@
       '<div class="ship"><span>Costo de envío</span><span>Por confirmar según zona</span></div>' +
       '<p class="total"><span>Total</span><span>' + money(total) + "</span></p>" +
       '<p class="iva-note">Desglose de vista previa: 0% IVA en quesos, charcutería y despensa, y 16% en vinos, licores y cervezas. El contador debe confirmarlo.</p></div>' +
+      (alcoholGross ? alcoholFeeNotice() : "") +
       '<button type="button" class="pay-btn" id="go-checkout">Pasar a pagar</button>';
     body.innerHTML = html;
+  }
+
+  function checkoutChecksHtml() {
+    var boxes = L.checkoutCheckboxes;
+    var alcohol = cartHasAlcohol();
+    function box(key, item) {
+      if (item.showWhen === "cartContainsAlcohol" && !alcohol) return "";
+      return '<label class="check"><input type="checkbox" name="' + key + '"' +
+        (item.required ? " required" : "") + "> " + esc(item.label) + "</label>";
+    }
+    return '<div class="checkout-legal">' +
+      '<div class="simple-notice">' + L.avisoSimplificadoCheckout.html.replace(
+        'href="[enlace al Aviso de Privacidad Integral]"',
+        'href="#aviso-privacidad"'
+      ) + "</div>" +
+      box("terms", boxes.terms) +
+      box("age18", boxes.age18) +
+      box("privacyAck", boxes.privacyAck) +
+      box("marketingOptIn", boxes.marketingOptIn) +
+      "</div>";
   }
 
   function renderCheckout() {
@@ -240,15 +286,29 @@
         '<label>Dirección de envío y código postal<input name="direccion" required autocomplete="street-address"></label>' +
         '<label>Referencias de entrega<textarea name="referencias" rows="3" placeholder="Entre calles, edificio, interior, indicaciones"></textarea></label>' +
         '<p class="drawer-note">Envío local el mismo día · Por confirmar según zona. El total de productos no cambia.</p>' +
+        (cartHasAlcohol() ? alcoholFeeNotice() : "") +
         '<fieldset class="gateways"><legend>Forma de pago</legend>' +
           '<label><input type="radio" name="pasarela" value="Stripe" required> Stripe</label>' +
           '<label><input type="radio" name="pasarela" value="PayPal"> PayPal</label>' +
           '<label><input type="radio" name="pasarela" value="Mercado Pago"> Mercado Pago (Mercado Libre)</label>' +
         "</fieldset>" +
         '<p class="drawer-note">Pago simulado de la vista previa. No se realiza ningún cobro real.</p>' +
-        '<button type="submit">Confirmar pedido de prueba</button>' +
+        checkoutChecksHtml() +
+        '<button type="submit" id="confirm-order" disabled>Confirmar pedido de prueba</button>' +
         '<button type="button" id="back-canasta">Volver a la canasta</button>' +
       "</form>";
+    syncCheckoutButton();
+  }
+
+  function syncCheckoutButton() {
+    var form = document.getElementById("checkout-form");
+    var btn = document.getElementById("confirm-order");
+    if (!form || !btn) return;
+    var boxes = L.checkoutCheckboxes;
+    var ok = true;
+    if (boxes.terms.required && !(form.terms && form.terms.checked)) ok = false;
+    if (cartHasAlcohol() && boxes.age18.required && !(form.age18 && form.age18.checked)) ok = false;
+    btn.disabled = !ok;
   }
 
   function renderCheckoutDone(name, gateway) {
@@ -354,7 +414,7 @@
       '<section class="gifts" id="canastas">' +
         '<p class="demo-banner">Vista previa · cotización</p>' +
         "<h2>Canastas y regalos</h2>" +
-        '<p class="section-lead">Canastas curadas y paquetes para empresas o eventos. La cotización se pide por WhatsApp. El número oficial sigue pendiente de confirmación.</p>' +
+        '<p class="section-lead">Canastas curadas y paquetes para empresas o eventos. La cotización se pide por WhatsApp al ' + PHONE_DISPLAY + " (" + PHONE_SHORT + ").</p>" +
         '<div class="gift-grid">' +
           '<article class="gift-card"><h3>Canasta para compartir</h3><p>Selección de quesos, charcutería y despensa para una mesa. El armado y el precio se confirman al cotizar.</p></article>' +
           '<article class="gift-card"><h3>Canasta de vinos y quesos</h3><p>Vino del listado con quesos para regalar. Las etiquetas y el precio se confirman al cotizar.</p></article>' +
@@ -362,8 +422,8 @@
           '<article class="gift-card"><h3>Paquete para evento</h3><p>Canastas o mesas para celebraciones. El alcance se define en la cotización.</p></article>' +
         "</div>" +
         '<div class="gift-actions">' +
-          '<button type="button" class="wa-btn" data-wa="gift">Pedir cotización por WhatsApp</button>' +
-          "<p>WhatsApp oficial pendiente. El botón deja listo el mensaje y no abre un número inventado.</p>" +
+          '<a class="wa-btn" data-wa="gift" href="' + waHref("Hola, quiero cotizar una canasta o un paquete para evento o empresa.") + '" target="_blank" rel="noopener noreferrer">Pedir cotización por WhatsApp</a>' +
+          "<p>WhatsApp/teléfono: " + PHONE_DISPLAY + " (" + PHONE_SHORT + ").</p>" +
         "</div>" +
       "</section>" +
       '<section class="vip" id="alertas">' +
@@ -376,6 +436,10 @@
             '<label><input type="checkbox" name="promos" checked> Promos relámpago</label>' +
           "</div>" +
           '<label>Correo de demostración<input name="correo" type="email" required autocomplete="off" placeholder="tu@correo.mx"></label>' +
+          '<div class="simple-notice">' + L.avisoSimplificadoCheckout.html.replace(
+            'href="[enlace al Aviso de Privacidad Integral]"',
+            'href="#aviso-privacidad"'
+          ) + "</div>" +
           '<button type="submit">Quiero enterarme</button>' +
         "</form>" +
         '<p class="vip-done" id="vip-done" hidden>Listo. Esta vista previa no guarda ni envía tus datos.</p>' +
@@ -394,7 +458,7 @@
   }
 
   function renderFooter() {
-    var embed = "https://maps.google.com/maps?q=" + encodeURIComponent("Plaza Espacio Sur, Av. Insurgentes Sur 3655, Miguel Hidalgo 1ra Secc, Tlalpan, 14260 Ciudad de México, CDMX") + "&z=16&output=embed";
+    var embed = "https://maps.google.com/maps?q=" + encodeURIComponent(ADDRESS) + "&z=16&output=embed";
     document.getElementById("pie").innerHTML =
       '<div class="foot-grid">' +
         "<div><h2>Plaza Espacio Sur</h2>" +
@@ -408,77 +472,40 @@
           "</div></div></div>" +
       '<div class="contact">' +
         "<h2>Contacto y horario</h2>" +
-        "<p>Av. Insurgentes Sur #3655, Plaza Espacio Sur, PB Local 2, Col. Miguel Hidalgo 1ra Sección, Alcaldía Tlalpan, C.P. 14260, Ciudad de México</p>" +
+        "<p>" + ADDRESS + "</p>" +
         '<p><a href="mailto:contacto@gourmetiaypunto.mx">contacto@gourmetiaypunto.mx</a></p>' +
-        "<p>Lun a Vie de 10:00 a 21:00 hrs · Sáb de 10:00 a 19:00 hrs</p>" +
+        '<p><a href="tel:+525523422779">' + PHONE_DISPLAY + "</a> · <a href=\"" + WA_BASE + '" target="_blank" rel="noopener noreferrer">WhatsApp ' + PHONE_SHORT + "</a></p>" +
+        "<p>" + HOURS + "</p>" +
+        "<p>Corte para entrega el mismo día: Lun–Vie 19:30 · Sáb 17:30</p>" +
       "</div>" +
       '<div class="socials" aria-label="Redes">' +
         '<a class="social" href="https://www.instagram.com/gourmetiaypuntomx?gwpx=em4wajI2dXNkem1n" target="_blank" rel="noopener noreferrer">Instagram</a>' +
         '<a class="social" href="https://www.facebook.com/share/1FNoNwPxXS/?mibextid=wwXIfr" target="_blank" rel="noopener noreferrer">Facebook</a>' +
         '<a class="social" href="' + MAPS + '" target="_blank" rel="noopener noreferrer">Google Business</a>' +
+        '<a class="social" href="' + WA_BASE + '" target="_blank" rel="noopener noreferrer">WhatsApp</a>' +
         '<span class="pending">TikTok <small>pendiente</small></span>' +
-        '<span class="pending">WhatsApp <small>pendiente</small></span>' +
       "</div>" +
       '<div class="legal-nav">' +
-        '<button type="button" class="legal-link" data-legal="privacidad">Aviso de privacidad</button>' +
-        '<button type="button" class="legal-link" data-legal="terminos">Términos y condiciones</button>' +
-        '<button type="button" class="legal-link" data-legal="devoluciones">Política de devoluciones</button>' +
-        '<button type="button" class="legal-link" data-legal="envios">Política de envíos y entregas</button>' +
-        '<button type="button" class="legal-link" data-legal="cookies">Política de cookies</button>' +
+        '<button type="button" class="legal-link" data-legal="privacidad">Aviso de Privacidad Integral</button>' +
+        '<button type="button" class="legal-link" data-legal="avisoSimplificadoCheckout">Aviso de Privacidad Simplificado</button>' +
+        '<button type="button" class="legal-link" data-legal="terminos">Términos y Condiciones</button>' +
+        '<button type="button" class="legal-link" data-legal="devoluciones">Política de Devoluciones y Reembolsos</button>' +
+        '<button type="button" class="legal-link" data-legal="envios">Política de Envíos y Entregas</button>' +
+        '<button type="button" class="legal-link" data-legal="cookies">Política de Cookies</button>' +
       "</div>" +
       '<p class="age-legend">La venta de vinos, licores y bebidas alcohólicas es exclusiva para mayores de 18 años. Evita el exceso. El resto de nuestros productos gourmet no tiene restricción de edad.</p>';
   }
 
-  var LEGAL = {
-    privacidad: {
-      title: "Aviso de privacidad",
-      html:
-        "<p>Responsable: <strong>Rakitin Group SAPI de CV</strong>, con domicilio en Plaza Espacio Sur, Av. Insurgentes Sur 3655, PB Local 2, Tlalpan, Ciudad de México. Correo: <a href=\"mailto:contacto@gourmetiaypunto.mx\">contacto@gourmetiaypunto.mx</a>.</p>" +
-        "<p>Este aviso se emite conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</p>" +
-        "<h3>Finalidades primarias</h3><p>Atender pedidos, entregas, facturación, aclaraciones y la relación comercial con quien compra o visita la tienda.</p>" +
-        "<h3>Finalidades secundarias</h3><p>Enviar información de productos, catas y novedades, solo si la persona no se opone.</p>" +
-        "<h3>Pasarelas de pago</h3><p>Los cobros en línea, cuando existan, se procesan mediante Stripe, PayPal y Mercado Pago. Esas plataformas tratan los datos de pago conforme a sus propios avisos.</p>" +
-        "<h3>Derechos ARCO</h3><p>Puedes solicitar acceso, rectificación, cancelación u oposición escribiendo a contacto@gourmetiaypunto.mx. Responderemos en un plazo máximo de 20 días hábiles. Si procede, lo haremos efectivo dentro de los 15 días hábiles siguientes.</p>"
-    },
-    terminos: {
-      title: "Términos y condiciones",
-      html:
-        "<p>Gourmetía y Punto es operado por <strong>Rakitin Group SAPI de CV</strong>. Aplican el marco legal federal de México y de la Ciudad de México, entre ellos el Código de Comercio, la Ley Federal de Protección al Consumidor, la competencia de PROFECO, la Ley General de Salud y la Ley de Establecimientos Mercantiles de la Ciudad de México.</p>" +
-        "<p>La venta de bebidas alcohólicas es exclusiva para mayores de 18 años, con INE o pasaporte vigente. El resto de los productos gourmet no tiene restricción de edad.</p>" +
-        "<p>Los precios se expresan en pesos mexicanos (MXN) e incluyen IVA. Los pagos en línea, cuando existan, se realizan mediante Stripe, PayPal o Mercado Pago.</p>" +
-        "<p>Para facturación escribe a <a href=\"mailto:contacto@gourmetiaypunto.mx\">contacto@gourmetiaypunto.mx</a>.</p>"
-    },
-    devoluciones: {
-      title: "Política de devoluciones",
-      html:
-        "<p>Conforme a la Ley Federal de Protección al Consumidor, los productos no perecederos, cerrados y con sellos intactos pueden cambiarse o devolverse dentro de los <strong>5 días naturales</strong> siguientes a la compra.</p>" +
-        "<p>Si el producto llega dañado, con defecto o distinto a lo pedido, repórtalo en un plazo de 24 horas, con fotografía, a <a href=\"mailto:contacto@gourmetiaypunto.mx\">contacto@gourmetiaypunto.mx</a>.</p>" +
-        "<p>Por razones sanitarias no aplican cambios ni devoluciones de perecederos —quesos y charcutería al corte—, de elaborados al momento, ni de botellas abiertas.</p>" +
-        "<p>Los reembolsos se hacen en 5 a 10 días hábiles, al mismo método de pago.</p>"
-    },
-    envios: {
-      title: "Política de envíos y entregas",
-      html:
-        "<p>La recolección en Plaza Espacio Sur no tiene costo, de lunes a viernes de 10:00 a 21:00 hrs y el sábado de 10:00 a 19:00 hrs.</p>" +
-        "<p>El envío local en la Ciudad de México, con zonas, costos y plazos, está <strong>[Pendiente de confirmar]</strong>.</p>" +
-        "<p>En entregas que incluyan bebidas alcohólicas es obligatoria la verificación de identificación oficial vigente que acredite 18 años o más.</p>"
-    },
-    cookies: {
-      title: "Política de cookies",
-      html:
-        "<p>Este sitio puede usar cookies estrictamente necesarias para funcionar, cookies de preferencias y cookies analíticas opcionales.</p>" +
-        "<p>Puedes administrarlas o borrarlas desde la configuración de tu navegador. Bloquear las cookies necesarias puede afectar el funcionamiento de la vista previa.</p>" +
-        "<p>El tratamiento de datos personales se describe en el Aviso de privacidad.</p>"
-    }
-  };
-
   function openLegal(id) {
-    var item = LEGAL[id];
-    if (!item) return;
+    var item = L[id];
+    if (!item || !item.html) return;
     closeCart();
     closeMenu();
     document.getElementById("legal-title").textContent = item.title;
-    document.getElementById("legal-body").innerHTML = item.html;
+    document.getElementById("legal-body").innerHTML = item.html.replace(
+      'href="[enlace al Aviso de Privacidad Integral]"',
+      'href="#aviso-privacidad"'
+    );
     document.getElementById("legal").hidden = false;
     document.getElementById("legal-back").hidden = false;
     document.getElementById("close-legal").focus();
@@ -603,9 +630,9 @@
       '<dl class="specs"><div><dt>SKU</dt><dd>' + esc(p.sku) + "</dd></div><div><dt>Categoría</dt><dd>" + esc(p.category) + "</dd></div></dl>" +
       '<div class="product-actions">' +
         '<button type="button" class="add" data-add="' + esc(p.sku) + '">Agregar a la canasta</button>' +
-        '<button type="button" class="wa-concierge" data-wa-product="' + esc(p.sku) + '">Preguntar por WhatsApp</button>' +
+        '<a class="wa-concierge" data-wa-product="' + esc(p.sku) + '" href="' + waHref("Hola, quiero información sobre " + p.name + " (" + p.sku + ").") + '" target="_blank" rel="noopener noreferrer">Preguntar por WhatsApp</a>' +
       "</div>" +
-      '<p class="demo-note">Vista previa. No se cobra ni se envía un pedido. WhatsApp oficial pendiente de confirmación.</p>' +
+      '<p class="demo-note">Vista previa. No se cobra ni se envía un pedido. WhatsApp/teléfono: ' + PHONE_DISPLAY + " (" + PHONE_SHORT + ").</p>" +
       '<p><a class="text-link" href="#/tienda?g=' + encodeURIComponent(p.group) + '">Ver ' + esc(groupLabel(p.group)) + "</a></p></div></article>" +
       (related.length ? '<section class="pad"><h2 class="section-title">En la misma sección</h2><div class="grid">' + related.map(card).join("") + "</div></section>" : "");
   }
@@ -824,6 +851,8 @@
   }
 
   document.body.addEventListener("click", function (e) {
+    var privacyLink = e.target.closest('a[href="#aviso-privacidad"]');
+    if (privacyLink) { e.preventDefault(); openLegal("privacidad"); return; }
     var link = e.target.closest('a[href^="#"]');
     if (link && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
       var href = link.getAttribute("href");
@@ -837,7 +866,7 @@
       return;
     }
     var legalBtn = e.target.closest("[data-legal]");
-    if (legalBtn) { openLegal(legalBtn.getAttribute("data-legal")); return; }
+    if (legalBtn) { e.preventDefault(); openLegal(legalBtn.getAttribute("data-legal")); return; }
     if (e.target.closest("#menu-toggle")) { toggleMenu(); return; }
     if (e.target.closest("#site-nav a")) { closeMenu(); }
     if (e.target.closest("#shop-back")) {
@@ -893,16 +922,6 @@
       }));
       return;
     }
-    var waProduct = e.target.closest("[data-wa-product]");
-    if (waProduct) {
-      var asked = bySku(waProduct.getAttribute("data-wa-product"));
-      waAsk(asked ? ("Hola, quiero información sobre " + asked.name + " (" + asked.sku + ").") : "Hola, quiero información sobre un producto.");
-      return;
-    }
-    if (e.target.closest("[data-wa='gift']")) {
-      waAsk("Hola, quiero cotizar una canasta o un paquete para evento o empresa.");
-      return;
-    }
     if (e.target.closest("#go-checkout")) { renderCheckout(); return; }
     if (e.target.closest("#back-canasta")) {
       document.getElementById("drawer-title").textContent = "Canasta";
@@ -910,7 +929,6 @@
       return;
     }
     if (e.target.closest("#close-cart-done")) { closeCart(); return; }
-    if (e.target.closest("#wa-btn")) { waAsk("Hola, quiero información de Gourmetía y Punto."); return; }
     if (e.target.closest("#close-notice")) { document.getElementById("notice").hidden = true; return; }
     var add = e.target.closest("[data-add]");
     if (add) { addToCart(add.getAttribute("data-add")); return; }
@@ -937,9 +955,15 @@
     document.getElementById("notice").hidden = false;
   }
 
+  document.getElementById("drawer").addEventListener("change", function (e) {
+    if (e.target.closest("#checkout-form")) syncCheckoutButton();
+  });
+
   document.getElementById("drawer").addEventListener("submit", function (e) {
     if (e.target.id !== "checkout-form") return;
     e.preventDefault();
+    syncCheckoutButton();
+    if (document.getElementById("confirm-order") && document.getElementById("confirm-order").disabled) return;
     var form = e.target;
     var gateway = (form.querySelector('input[name="pasarela"]:checked') || {}).value || "";
     renderCheckoutDone(form.nombre.value.trim() || "invitado", gateway);
